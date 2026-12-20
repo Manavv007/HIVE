@@ -5,7 +5,7 @@ import { Queue, demand } from './queue.mjs'
 const port = Number(process.env.PORT || 4173)
 const bind = '127.0.0.1'
 mkdirSync('.local', { recursive: true })
-const queue = new Queue(process.env.HIVE_DB || '.local/pilot-v2.sqlite')
+const queue = new Queue(process.env.HIVE_DB || '.local/pilot-v3.sqlite')
 const clients = new Set()
 let timer
 function publish() {
@@ -77,6 +77,9 @@ for (const [i, role] of pages.entries()) {
         if (path === '/api/state') return json(queue.state())
         if (path === '/api/outlines') return json(queue.roofs().paths)
         if (path === '/api/candidates') return json(queue.roofs().geojson)
+        if (path === '/api/points') return json(queue.export(true))
+        if (/^\/api\/receipts\/[a-f0-9-]{36}$/.test(path))
+          return json(queue.receipt(path.split('/').pop()))
         if (path === '/api/export') return json(queue.export())
         demand(path === '/api/events', 'Unknown API', 404)
         demand(clients.size < 100, 'Too many connections', 429)
@@ -110,12 +113,14 @@ for (const [i, role] of pages.entries()) {
       demand(b && typeof b === 'object', 'Expected object')
       const key = req.headers.authorization
       let result
-      if (path === '/api/decide') {
+      if (path === '/api/decide' || path === '/api/audit') {
         demand(
           process.env.CURATOR_KEY && key === 'Bearer ' + process.env.CURATOR_KEY,
           'Curator access required',
           403,
         )
+        if (path === '/api/audit') return json(queue.audit())
+        demand(Number.isSafeInteger(b.revision), 'Decision revision required')
         result = queue.decide(b)
       } else if (path === '/api/session') result = queue.session(b)
       else {

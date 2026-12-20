@@ -71,6 +71,7 @@ test('two real workers complete distinct tasks with reproducible CPU results', a
     await page.getByText('Start reviewing').click()
     await expect(page.getByText('Unsure')).toBeVisible()
     await expect(page.locator('.outlines')).toHaveCount(0)
+    await expect(page.getByLabel('View B3', { exact: true })).toBeDisabled()
     await page.getByText('Stop session').click()
     await expect(page.locator('.scene .outlines')).toHaveCount(3)
     expect(s.tiles.filter((t) => t.score != null)).toHaveLength(48)

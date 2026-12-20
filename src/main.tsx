@@ -1,3 +1,5 @@
+import { Decisions, Inbox, Evidence } from './evidence'
+import type { Mark } from './session'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -159,15 +161,10 @@ function Outline({
     </svg>
   )
 }
-function Crop({
-  tile,
-  year,
-  outlines,
-}: {
-  tile: number
-  year: 'before' | 'after'
-  outlines?: Outlines
-}) {
+type PhotoProps = { tile: number; outlines?: Outlines; mark?: Mark; onMark?: (m: Mark) => void }
+function Crop({ tile, year, outlines, mark, onMark }: PhotoProps & { year: 'before' | 'after' }) {
+  const marked = mark?.year === year
+  const date = year === 'before' ? '2015–16' : '2025'
   return (
     <figure>
       <div
@@ -179,17 +176,93 @@ function Crop({
       >
         {outlines && <Outline tile={tile} lines={outlines[year]} />}
         {outlines && year === 'after' && <Outline tile={tile} lines={outlines.unmatched} accent />}
+        {onMark && (
+          <button
+            className="pinTarget"
+            aria-label={'Mark ' + date + ' photo'}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              const pixel = (r: number) => Math.min(127, Math.max(0, Math.floor(r * 128)))
+              onMark({
+                year,
+                x: e.detail ? pixel((e.clientX - rect.left) / rect.width) : 64,
+                y: e.detail ? pixel((e.clientY - rect.top) / rect.height) : 64,
+              })
+            }}
+            onKeyDown={(e) => {
+              if (!e.key.startsWith('Arrow')) return
+              e.preventDefault()
+              const { x, y } = marked ? mark : { x: 64, y: 64 }
+              const step = e.shiftKey ? 8 : 1
+              const move = (v: number) => Math.max(0, Math.min(127, v))
+              onMark({
+                year,
+                x: move(x + step * (Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'))),
+                y: move(y + step * (Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'))),
+              })
+            }}
+          />
+        )}
+        {marked && (
+          <span
+            className="pin"
+            style={{ left: ((mark.x + 0.5) / 128) * 100 + '%', top: ((mark.y + 0.5) / 128) * 100 + '%' }}
+          />
+        )}
       </div>
-      <figcaption>{year === 'before' ? '2015–16' : '2025'}</figcaption>
+      <figcaption>{date}</figcaption>
     </figure>
   )
 }
-function Pair({ tile, outlines }: { tile: number; outlines?: Outlines }) {
+function Pair(props: PhotoProps) {
   return (
     <div className="pair">
-      <Crop year="before" tile={tile} outlines={outlines} />
-      <Crop year="after" tile={tile} outlines={outlines} />
+      <Crop year="before" {...props} />
+      <Crop year="after" {...props} />
     </div>
+  )
+}
+function ReviewTask({
+  tile,
+  busy,
+  submit,
+}: {
+  tile: number
+  busy?: boolean
+  submit: Session['submit']
+}) {
+  const [mark, pin] = useState<Mark>()
+  return (
+    <>
+      <Pair tile={tile} mark={mark} onMark={pin} />
+      <p>Has a roof appeared, disappeared or changed shape? Ignore trees and shadows.</p>
+      {mark ? (
+        <div className="row">
+          <small role="status">
+            Pin on {mark.year === 'after' ? '2025' : '2015–16'} · {mark.x}, {mark.y}
+          </small>
+          <button className="clearPin" onClick={() => pin(undefined)}>
+            Clear pin
+          </button>
+        </div>
+      ) : (
+        <small>
+          Optional · Tap a roof to mark the change. Use arrow keys for fine adjustments. Only Changed
+          sends a pin.
+        </small>
+      )}
+      <div className="votes">
+        {(['change', 'same', 'unsure', 'skip'] as const).map((v) => (
+          <button
+            key={v}
+            disabled={busy}
+            onClick={() => submit(v === 'change' && mark ? { vote: 'change', mark } : v)}
+          >
+            {{ change: 'Changed', same: 'Same', unsure: 'Unsure', skip: 'Skip & end' }[v]}
+          </button>
+        ))}
+      </div>
+    </>
   )
 }
 function MapView({
@@ -215,7 +288,7 @@ function MapView({
     <section className="mapbox">
       <div className="scene">
         <img src="/data/after.webp" width="1024" height="768" alt="2025 aerial survey of Christchurch" />
-        {!grid && (
+        {(!grid || blinded) && (
           <>
             <img
               src="/data/before.webp"
@@ -249,7 +322,7 @@ function MapView({
             />
           </>
         )}
-        {grid && (
+        {grid && !blinded && (
           <div className="grid">
             {s?.tiles.map((t) => (
               <button
@@ -276,7 +349,7 @@ function MapView({
       </div>
       <div className="bar row">
         <span>
-          {grid ? (
+          {grid && !blinded ? (
             <>
               <Layers3 size={16} /> Select a cell for evidence
             </>
@@ -286,9 +359,9 @@ function MapView({
             </>
           )}
         </span>
-        <button className="text" onClick={() => toggle(!grid)}>
+        <button className="text" disabled={blinded} onClick={() => toggle(!grid)}>
           <Grid2X2 size={16} />
-          {grid ? 'Compare years' : 'Inspect grid'}
+          {grid && !blinded ? 'Compare years' : 'Inspect grid'}
         </button>
       </div>
       {!blinded && s?.tiles.every((t) => t.score !== undefined) && !grid && (
@@ -317,10 +390,14 @@ function MapView({
   )
 }
 function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?: Outlines }) {
-  const [message, set] = useState('')
   return (
     <Modal close={close} title={'Cell ' + label(t.tile)}>
-      <Pair tile={t.tile} outlines={outlines} />
+      <Pair tile={t.tile} outlines={outlines} mark={t.mark} />
+      {t.mark && (
+        <p>
+          Reviewer pin · {t.mark.year === 'after' ? '2025' : '2015–16'} · pixel {t.mark.x}, {t.mark.y}
+        </p>
+      )}
       {t.roofArea && (
         <div className="arearead">
           <strong>Predicted roof cover</strong>
@@ -345,50 +422,8 @@ function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?:
         Higher uncertainty moves a cell up the review queue. Change scores also respond to trees, shadows
         and road works. Model checks verify numerical consistency only.
       </p>
-      {t.reviewId && <small>Receipt {t.reviewId}</small>}
-      {t.reviewId && t.vote !== 'unsure' && (
-        <details>
-          <summary>Curator decision</summary>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault()
-              const form = e.currentTarget
-              const data = new FormData(form)
-              try {
-                await post(
-                  'decide',
-                  { id: t.reviewId, verdict: data.get('verdict') },
-                  String(data.get('key')),
-                )
-                set('Decision recorded')
-                form.reset()
-              } catch (e) {
-                set((e as Error).message)
-              }
-            }}
-          >
-            <p>
-              Confirming a change makes it a reference for similar cells. Only confirmed changes appear
-              in the review-area export.
-            </p>
-            <select aria-label="Decision" name="verdict">
-              <option>confirmed</option>
-              <option>rejected</option>
-              <option>pending</option>
-            </select>
-            <input
-              type="password"
-              placeholder="Curator key"
-              aria-label="Curator key"
-              name="key"
-              required
-              autoComplete="off"
-            />
-            <button className="button">Save decision</button>
-            <p role="status">{message}</p>
-          </form>
-        </details>
-      )}
+      {t.computeId && <small>Compute receipt {t.computeId}</small>}
+      <Decisions t={t} />
     </Modal>
   )
 }
@@ -580,7 +615,7 @@ function Mission() {
               <div className="consent">
                 {mode === 'compute'
                   ? 'Checks CPU speed. Loads ~16 MB and may cache the 15 MB runtime. Sends roof masks, features and scores to this mission. May increase power use.'
-                  : 'Sends your choices to this mission for curator review.'}{' '}
+                  : 'Sends your choices and optional roof pin to this mission for curator review.'}{' '}
                 Stops if hidden. Budget covers session assets, excluding network overhead.
                 {mode === 'compute' &&
                   ' The worker may wait for unfinished cells until your timer ends.'}
@@ -647,20 +682,20 @@ function Mission() {
                 <strong>{Math.max(0, Math.ceil((p.ends - now) / 1000))}s</strong>
               </div>
               <h2>{p.task ? 'Cell ' + label(p.task.tile) : 'Working…'}</h2>
-              {p.task && <Pair tile={p.task.tile} />}
+              {p.task && mode === 'compute' && <Pair tile={p.task.tile} />}
               {mode === 'review' && p.task ? (
                 <>
                   {p.taskEnds && p.taskEnds < p.ends - 1000 && (
                     <small>Cell expires in {Math.max(0, Math.ceil((p.taskEnds - now) / 1000))}s</small>
                   )}
-                  <p>Has a roof appeared, disappeared or changed shape? Ignore trees and shadows.</p>
-                  <div className="votes">
-                    {(['change', 'same', 'unsure', 'skip'] as const).map((v) => (
-                      <button disabled={p.busy} key={v} onClick={() => run.current?.submit(v)}>
-                        {{ change: 'Changed', same: 'Same', unsure: 'Unsure', skip: 'Skip & end' }[v]}
-                      </button>
-                    ))}
-                  </div>
+                  <ReviewTask
+                    key={p.task.id}
+                    tile={p.task.tile}
+                    busy={p.busy}
+                    submit={async (value) => {
+                      await run.current?.submit(value)
+                    }}
+                  />
                 </>
               ) : (
                 <p role="status">{p.message}</p>
@@ -700,6 +735,7 @@ function Mission() {
           {tiles.map((t) => (
             <button
               key={t.tile}
+              disabled={blinded}
               onClick={() => view(t.tile)}
               title={label(t.tile)}
               aria-label={'View ' + label(t.tile)}
@@ -724,6 +760,7 @@ function Mission() {
           <span>Reviewed</span>
           <span>Confirmed</span>
         </div>
+        {s && !blinded && <Inbox s={s} inspect={view} />}
         {s && !blinded && <Contributions s={s} inspect={view} />}
         {!!s?.quarantined && <p>{s.quarantined} mismatched result(s) quarantined.</p>}
         {models === 48 && !blinded && (
@@ -784,7 +821,7 @@ function Mission() {
         </details>
       </section>
       <Credits />
-      {inspect !== undefined && s && (
+      {inspect !== undefined && s && !blinded && (
         <Detail outlines={outlines} t={s.tiles[inspect]} close={() => view(undefined)} />
       )}
     </>
@@ -799,12 +836,17 @@ function OtherSite() {
       <p>
         {host
           ? 'Have a minute between classes? Compare aerial photos of Christchurch, or let your browser find changes. Ask the guide to check available tasks before you decide.'
-          : 'A compact U-Net segments roofs. A separate model flags visual differences. On two held-out 2020–21 blocks, roof pixels reached 81.5% precision, 66.2% recall and 57.5% intersection over union against LINZ building outlines. Individual buildings can merge or split. Accuracy of changes between 2015–16 and 2025 remains unmeasured.'}
+          : 'A compact U-Net segments roofs. A separate model flags visual differences. On two held-out 2020–21 blocks, roof pixels reached 80.0% precision, 75.2% recall and 63.3% intersection over union against LINZ building outlines. Individual buildings can merge or split. Accuracy of changes between 2015–16 and 2025 remains unmeasured.'}
       </p>
       <a href={links.mission} className="button">
         Open Christchurch mission <ArrowUpRight size={18} />
       </a>
-      {!host && <Credits />}
+      {!host && (
+        <>
+          <Evidence />
+          <Credits />
+        </>
+      )}
     </section>
   )
 }

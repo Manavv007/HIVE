@@ -27,6 +27,14 @@ class RoofNet(nn.Module):
         self.a, self.b, self.c = block(3, 8), block(8, 16), block(16, 24)
         self.mid = block(24, 40)
         self.d, self.e, self.f = block(64, 24), block(40, 16), block(24, 8)
+        # Wider context at 1/8 resolution with a small residual branch.
+        self.context = nn.Sequential(
+            nn.Conv2d(40, 40, 3, dilation=2, padding=2, groups=40, bias=False),
+            nn.BatchNorm2d(40),
+            nn.ReLU(),
+            nn.Conv2d(40, 40, 1, bias=False),
+            nn.BatchNorm2d(40),
+        )
         self.head = nn.Conv2d(8, 1, 1)
 
     def forward(self, x):
@@ -34,6 +42,8 @@ class RoofNet(nn.Module):
         b = self.b(F.max_pool2d(a, 2))
         c = self.c(F.max_pool2d(b, 2))
         z = self.mid(F.max_pool2d(c, 2))
+
+        z = F.relu(z + self.context(z))
 
         def join(s, t):
             return torch.cat(
@@ -91,7 +101,7 @@ if __name__ == "__main__":
     print("Training positive fraction", [round(b.mean(), 3) for _, b in images])
     model = RoofNet().to(memory_format=torch.channels_last)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.002)
-    steps = 1200
+    steps = 2400
     sched = torch.optim.lr_scheduler.OneCycleLR(optimizer, 0.003, steps, pct_start=0.12)
     best = -1
     start = time.time()
@@ -101,7 +111,9 @@ if __name__ == "__main__":
         logits, _ = model(x)
         p = torch.sigmoid(logits)
         dice = 1 - (2 * (p * y).sum() + 1) / (p.sum() + y.sum() + 1)
-        loss = F.binary_cross_entropy_with_logits(logits, y) + dice
+        # Penalize mistakes on both sides of a footprint edge.
+        edge = F.max_pool2d(y, 5, 1, 2) + F.max_pool2d(-y, 5, 1, 2)
+        loss = F.binary_cross_entropy_with_logits(logits, y, weight=1 + edge) + dice
         loss.backward()
         optimizer.step()
         sched.step()

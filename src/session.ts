@@ -1,9 +1,14 @@
 export type Mode = 'review' | 'compute'
 type Mask = { mask: string; embedding: number[]; uncertainty: number }
-type ModelResult = { version: 'roof-v1'; scores: number[]; before: Mask; after: Mask }
+type ModelResult = { version: 'roof-v2'; scores: number[]; before: Mask; after: Mask }
 export type Vote = 'same' | 'change' | 'unsure' | 'skip'
 export type Task = { id: string; tile: number; expires: number }
+export type Mark = { x: number; y: number; year: 'before' | 'after' }
 export type Tile = {
+  mark?: Mark
+  computeId?: string
+  revision?: number
+  finding?: string
   tile: number
   score?: number
   roofArea?: [number, number]
@@ -168,7 +173,7 @@ export class Session {
       this.stop((e as Error).message, this.state.mode === 'compute')
     }
   }
-  async submit(value: Vote | ModelResult) {
+  async submit(value: Vote | ModelResult | { vote: 'change'; mark: Mark }) {
     const task = this.state.task
     if (!task || !this.live() || this.state.busy) return
     this.send({ busy: true, message: 'Checking result…' })

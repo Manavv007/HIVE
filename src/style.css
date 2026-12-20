@@ -899,3 +899,128 @@ figcaption {
     padding: 5px;
   }
 }
+.pinTarget {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  width: 100%;
+  height: 100%;
+}
+.pinTarget:focus-visible {
+  outline-offset: -4px;
+}
+.pin {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ff7835;
+  border: 3px solid white;
+  box-shadow: 0 0 0 2px #153b31;
+  transform: translate(-50%, -50%);
+}
+.crop + figcaption {
+  pointer-events: none;
+}
+.clearPin {
+  text-decoration: underline;
+  color: var(--lime);
+}
+.inbox {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.inbox h3 {
+  margin: 0;
+  font-size: 19px;
+}
+.inbox h3 span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 8px;
+}
+.inbox p,
+.proof p {
+  line-height: 1.6;
+  color: var(--muted);
+}
+.reports,
+.bundle {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  align-items: center;
+}
+.reports button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  background: #eef3e9;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.reports b {
+  font: 13px var(--mono);
+}
+.bundle input {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 8px;
+  max-width: 100%;
+}
+.rulings {
+  font-size: 13px;
+  line-height: 1.7;
+  padding-left: 18px;
+}
+dialog small {
+  display: block;
+  margin-top: 6px;
+}
+dialog label {
+  font-size: 13px;
+  font-weight: 700;
+}
+dialog select {
+  display: block;
+  margin-top: 6px;
+}
+.proof {
+  margin: 26px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.proof h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  margin-top: 25px;
+}
+.proof input {
+  max-width: 100%;
+  padding: 10px 0;
+}
+.measurements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.measurements > div {
+  border-radius: 14px;
+  background: var(--ink);
+  padding: 18px;
+  color: white;
+}
+.measurements strong {
+  display: block;
+  font-size: 31px;
+  color: var(--lime);
+}

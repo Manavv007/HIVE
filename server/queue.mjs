@@ -1,4 +1,5 @@
-import { boundaries, describe, matches, similarity, valid } from './roofs.mjs'
+import assets from '../public/data/pack.json' with { type: 'json' }
+import { position, boundaries, describe, matches, similarity, valid } from './roofs.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import ref from './reference.json' with { type: 'json' }
@@ -6,6 +7,21 @@ import ref from './reference.json' with { type: 'json' }
 export function demand(ok, message, status = 400) {
   if (!ok) throw Object.assign(new Error(message), { status })
 }
+function validReview(v) {
+  if (['change', 'same', 'unsure', 'skip'].includes(v)) return true
+  const m = v?.mark
+  return (
+    v?.vote === 'change' &&
+    Object.keys(v).length === 2 &&
+    !!m &&
+    Object.keys(m).length === 3 &&
+    ['before', 'after'].includes(m.year) &&
+    [m.x, m.y].every((n) => Number.isInteger(n) && n >= 0 && n < 128)
+  )
+}
+const attribution =
+  'Christchurch City Council / AAM NZ and Environment Canterbury / Aerial Surveys via LINZ · CC BY 4.0'
+const collection = (name, features) => ({ type: 'FeatureCollection', name, attribution, features })
 export const modes = ['review', 'compute']
 const ids = ref.map((_, i) => i)
 const average = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length
@@ -27,6 +43,7 @@ export class Queue {
      SELECT id,session,tile FROM receipts WHERE mode='compute' ORDER BY created,rowid;
    INSERT OR IGNORE INTO compute_claims(id,session,tile)
      SELECT id,session,tile FROM leases WHERE mode='compute';
+   CREATE TABLE IF NOT EXISTS findings (seq INTEGER PRIMARY KEY,finding TEXT,reason TEXT);
    CREATE TABLE IF NOT EXISTS decisions (seq INTEGER PRIMARY KEY,id TEXT,verdict TEXT,created INTEGER);
   `)
     const previous = this.one(
@@ -116,24 +133,27 @@ export class Queue {
     const done = this.all(
       "SELECT id,mode,tile,payload,created FROM receipts WHERE status='recorded' ORDER BY created",
     )
-    const decisions = new Map(
-      this.all('SELECT * FROM decisions ORDER BY seq').map((d) => [d.id, d.verdict]),
-    )
+    const decisions = new Map(this.history().map((d) => [d.id, d]))
     const outputs = new Map()
     const tiles = ids.map((tile) => ({ tile }))
     for (const r of done) {
       const t = tiles[r.tile],
         p = JSON.parse(r.payload)
       if (r.mode === 'compute') {
+        t.computeId = r.id
         outputs.set(r.tile, p)
         Object.assign(t, describe(p), { score: Math.round(100 * risk(p.scores)) })
       } else {
-        t.vote = p
-        t.verdict = decisions.get(r.id) ?? 'pending'
+        const d = decisions.get(r.id)
+        t.vote = p.vote ?? p
+        t.mark = p.mark
+        t.verdict = d?.verdict ?? 'pending'
+        t.revision = d?.seq ?? 0
+        t.finding = t.verdict === 'confirmed' ? (d.finding ?? t.vote) : undefined
         t.reviewId = r.id
       }
     }
-    const seeds = tiles.filter((t) => t.verdict === 'confirmed' && t.vote === 'change')
+    const seeds = tiles.filter((t) => t.finding === 'change')
     const ranked = tiles.filter(
       (t) => t.vote === undefined && !active.some((a) => a.mode === 'review' && a.tile === t.tile),
     )
@@ -220,7 +240,7 @@ export class Queue {
         demand(valid(value), 'Malformed or outdated model result')
         if (!matches(value, tile)) status = 'quarantined'
       } else {
-        demand(['change', 'same', 'unsure', 'skip'].includes(value), 'Invalid review')
+        demand(validReview(value), 'Invalid review or location')
         if (value === 'skip') status = 'skipped'
       }
       this.run(
@@ -238,45 +258,108 @@ export class Queue {
       return { id, tile, status }
     })
   }
-  decide({ id, verdict }) {
+  history() {
+    return this.all('SELECT * FROM decisions LEFT JOIN findings USING(seq) ORDER BY seq')
+  }
+  decide({ id, verdict, revision = 0, finding, reason = 'visual' }) {
     demand(
-      ['confirmed', 'rejected', 'pending'].includes(verdict) && typeof id === 'string',
+      ['confirmed', 'rejected', 'pending'].includes(verdict) &&
+        typeof id === 'string' &&
+        ['visual', 'structure', 'shadow', 'alignment', 'unclear'].includes(reason),
       'Invalid decision',
     )
-    const r = this.one("SELECT * FROM receipts WHERE id=? AND mode='review' AND status='recorded'", id)
-    demand(r && JSON.parse(r.payload) !== 'unsure', 'No conclusive review', 409)
-    this.run('INSERT INTO decisions(id,verdict,created) VALUES (?,?,?)', id, verdict, this.now())
-    return { id, verdict }
+    return this.atomic(() => {
+      const r = this.one("SELECT * FROM receipts WHERE id=? AND mode='review' AND status='recorded'", id)
+      demand(r, 'Unknown report', 404)
+      const current = this.one('SELECT MAX(seq) seq FROM decisions WHERE id=?', id).seq ?? 0
+      demand(revision === current, 'Report changed. Reopen the cell before deciding.', 409)
+      const p = JSON.parse(r.payload)
+      const resolved = verdict === 'confirmed' ? (finding ?? p.vote ?? p) : null
+      if (verdict === 'confirmed')
+        demand(['change', 'same'].includes(resolved), 'No conclusive review', 409)
+      else demand(finding === undefined, 'Unexpected finding')
+      const seq = Number(
+        this.run('INSERT INTO decisions(id,verdict,created) VALUES (?,?,?)', id, verdict, this.now())
+          .lastInsertRowid,
+      )
+      this.run('INSERT INTO findings VALUES(?,?,?)', seq, resolved, reason)
+      return { id, verdict, revision: seq }
+    })
+  }
+  receipt(id) {
+    const r = this.one(
+      "SELECT id,tile,mode,created,status,payload FROM receipts WHERE id=? AND status='recorded'",
+      id,
+    )
+    demand(r, 'Unknown receipt', 404)
+    const { payload, ...meta } = r
+    const data = JSON.parse(payload)
+    return {
+      ...meta,
+      evidence: r.mode === 'compute' ? { model: data.version, ...describe(data) } : data,
+      history: this.history().filter((d) => d.id === id),
+    }
   }
   roofs() {
     if (!this.geometry) {
       const rows = this.all(
-        "SELECT tile,payload FROM receipts WHERE mode='compute' AND status='recorded' ORDER BY tile",
+        "SELECT id,tile,payload FROM receipts WHERE mode='compute' AND status='recorded' ORDER BY tile",
       )
       demand(rows.length === ids.length, 'Complete all 48 model checks first', 409)
-      this.geometry = boundaries(rows.map((r) => ({ tile: r.tile, value: JSON.parse(r.payload) })))
+      this.geometry = boundaries(
+        rows.map((r) => ({ id: r.id, tile: r.tile, value: JSON.parse(r.payload) })),
+      )
     }
     return this.geometry
   }
-  export() {
-    return {
-      type: 'FeatureCollection',
-      name: 'HIVE review cells · Christchurch 2015–16 to 2025',
-      attribution:
-        'Christchurch City Council and Environment Canterbury via LINZ · CC BY 4.0 · derived review grid',
-      features: this.state()
-        .tiles.filter((t) => t.vote === 'change' && t.verdict === 'confirmed')
-        .map((t) => ({
-          type: 'Feature',
-          properties: {
-            tile: t.tile,
-            receipt: t.reviewId,
-            kind: 'review area',
-            model: 'change-v1',
-            status: t.verdict,
-          },
-          geometry: { type: 'Polygon', coordinates: [ref[t.tile].polygon] },
-        })),
+  export(points = false) {
+    const features = []
+    for (const t of this.state().tiles) {
+      if (t.finding !== 'change' || (points && !t.mark)) continue
+      const id = t.reviewId
+      const props = {
+        tile: t.tile,
+        receipt: id,
+        decision: t.revision,
+        report: t.vote,
+        status: 'confirmed',
+        kind: points ? 'reported location' : 'review area',
+      }
+      let geometry = { type: 'Polygon', coordinates: [ref[t.tile].polygon.toReversed()] }
+      if (points) {
+        const { x, y, year } = t.mark
+        props.survey = year === 'before' ? '2015-16' : '2025'
+        props.status = 'reported point in confirmed cell'
+        geometry = {
+          type: 'Point',
+          coordinates: position([128 * (t.tile % 8) + x + 0.5, 128 * Math.floor(t.tile / 8) + y + 0.5]),
+        }
+      }
+      features.push({ type: 'Feature', id, properties: props, geometry })
     }
+    return collection(
+      points ? 'HIVE · reported points in confirmed areas' : 'HIVE · confirmed review cells',
+      features,
+    )
+  }
+  audit() {
+    return this.atomic(() => {
+      const rows = this.all(
+        "SELECT id,tile,mode,status,payload,created FROM receipts WHERE status!='skipped' ORDER BY created,rowid",
+      )
+      const receipts = rows.map(({ payload, ...row }) => ({ ...row, value: JSON.parse(payload) }))
+      const complete =
+        rows.filter((r) => r.mode === 'compute' && r.status === 'recorded').length === ids.length
+      return {
+        schema: 'hive-audit-1',
+        survey: 'christchurch-2015-2025',
+        assets,
+        receipts,
+        decisions: this.history(),
+        areas: this.export(),
+        points: this.export(true),
+        candidates: complete ? this.roofs().geojson : null,
+      }
+    })
   }
 }

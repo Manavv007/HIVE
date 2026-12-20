@@ -150,7 +150,7 @@ self.onmessage = async ({ data: tile }) => {
     const [before, after] = layers.map((layer) => crop(layer, tile, 0))
     const { scores } = await net.run({ before, after })
     const value = {
-      version: 'roof-v1',
+      version: 'roof-v2',
       scores: Array.from(scores.data as Float32Array, (x) => Math.round(x * 255)),
       before: await segment(roof, crop(layers[0], tile, 16)),
       after: await segment(roof, crop(layers[1], tile, 16)),

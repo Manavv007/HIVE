@@ -18,7 +18,7 @@ const popcount = Uint8Array.from({ length: 256 }, (_, i) => i.toString(2).replac
 export function valid(v) {
   return (
     keys(v, 4) &&
-    v.version === 'roof-v1' &&
+    v.version === 'roof-v2' &&
     vector(v.scores, 64) &&
     dates.every((k) => {
       const d = v[k]
@@ -63,7 +63,7 @@ export function similarity(a, b) {
   )
 }
 
-function position([x, y]) {
+export function position([x, y]) {
   const i = Math.min(7, Math.floor(x / 128)),
     j = Math.min(5, Math.floor(y / 128))
   const [a, b, c, d] = grid[j * 8 + i].polygon
@@ -118,6 +118,7 @@ function novel(current, previous) {
 export function boundaries(rows) {
   const before = mosaic(rows, 'before'),
     after = mosaic(rows, 'after')
+  const sources = new Map(rows.map((row) => [row.tile, row.id]))
   const paths = {},
     features = []
   for (const [kind, mask] of Object.entries({ before, after, unmatched: novel(after, before) })) {
@@ -128,8 +129,33 @@ export function boundaries(rows) {
       if (area < 10) continue
       const rings = polygon.map(compact)
       paths[kind].push(rings.map((r) => 'M' + r.join('L') + 'Z').join(''))
+      // Include all source cells in the contour bounds plus the comparison halo.
+      const halo = kind === 'unmatched' ? 3 : 0
+      let left = 1024,
+        right = 0,
+        top = 768,
+        bottom = 0
+      for (const [x, y] of rings[0]) {
+        left = Math.min(left, x)
+        right = Math.max(right, x)
+        top = Math.min(top, y)
+        bottom = Math.max(bottom, y)
+      }
+      const receipts = []
+      for (
+        let j = Math.max(0, Math.floor((top - halo) / 128));
+        j < Math.min(6, Math.ceil((bottom + halo) / 128));
+        j++
+      )
+        for (
+          let i = Math.max(0, Math.floor((left - halo) / 128));
+          i < Math.min(8, Math.ceil((right + halo) / 128));
+          i++
+        )
+          receipts.push(sources.get(j * 8 + i))
       const properties = {
-        model: 'roof-v1',
+        receipts: receipts.join(','),
+        model: 'roof-v2',
         status: 'unverified',
         kind,
         survey: kind === 'before' ? '2015-16' : '2025',
