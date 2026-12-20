@@ -1,1 +1,83 @@
 # HIVE
+
+**Give a minute to help a mapper find what changed.** Compare two Christchurch aerial surveys yourself or let an opt-in browser worker rank areas for review. Inspect the evidence behind each 60 m cell. Export curator-confirmed areas to GeoJSON.
+
+This is a runnable, local research pilot for the Open Agentic Web Challenge. The sample covers 48 cells over 0.1728 km² with real 2015–16 and 2025 images. The model identifies visual differences. An exported polygon is an area for a mapper to investigate. No live emergency decisions or external map edits are made.
+
+## Run locally
+
+Use Node.js 24, npm and curl on the PATH. The first build downloads the pinned Cognizant runtime archive and verifies its digest. Python is only needed to regenerate the data. No cloud account or inference key is required for the survey.
+
+```sh
+git clone https://github.com/Manavv007/HIVE.git
+cd HIVE
+npm ci
+npm run dev
+```
+
+Open [Mission control](http://localhost:4173/). This command builds once and starts three loopback sites. After source edits, stop the server and rerun it. Use `npm start` to serve a previous build.
+
+| Site | What to try |
+|---|---|
+| [Mission control](http://localhost:4173/) | Drag the year divider. Review a cell or opt into local compute. Inspect the progress strip. |
+| [Campus host](http://localhost:4174/) | Ask the browser guide “I have 5 MB and no GPU. Is there a task for me?” Approve or deny a publisher lookup. |
+| [Evidence desk](http://localhost:4175/) | Inspect the data source, numerical checks and limitations. |
+| [Plain HTML embed](http://localhost:4174/example.html) | Open a review-only link. No work starts on page load. |
+
+### Rehearse the full workflow
+
+1. On the mission site, choose **Share compute** and a time limit. The first run loads about 15 MB of WASM and uses one CPU worker. The pilot is intentionally small. Work stops early when all tasks are taken. For parallel operation open two separate browser windows and start them together.
+2. Return to **Review images**. Compare roof shapes and ignore trees, shadows and traffic. Record a change only if you see evidence for it. Use **Unsure** when appropriate. Hiding the tab stops participation. A connection loss can leave the last receipt uncertain.
+3. Open **Inspect grid** or select a cell in the progress strip. Volunteers only submit provisional reports. To adjudicate them, set a private `CURATOR_KEY` in the server process environment before starting the server. If unset, decisions are disabled. Never commit the value or use a Vite client variable.
+4. In a reviewed cell, expand **Curator decision**. Confirm, reject or return it to pending. A confirmed change updates the remaining queue. **Confirmed areas** downloads a GeoJSON FeatureCollection for inspection in QGIS. An empty collection means no approved changes.
+5. Local state persists in `.local/pilot-v1.sqlite`. To rehearse without touching saved results, start a new process with `HIVE_DB=:memory:` or choose a different SQLite filename. In PowerShell, use `$env:HIVE_DB=':memory:'` before `npm start`. An in-memory run ends with the process.
+
+### Agent integration
+
+HIVE generates a two-agent network per site from [the network definitions](agents/networks.mjs). The [build script](scripts/agents.mjs) emits JSON-form HOCON, resolved network JSON, public manifests, links, runtime files and action bridges. Each site runs the graph in the browser. Agents can inspect constraints, queue counts and evaluation limits. All session writes require direct user interaction on the mission page.
+
+The optional chat uses the Cognizant provider settings. Otari is the default BYOK route. The reference UI also supports other providers. Connecting one may incur provider charges. Avoid personal data, use a limited key, and remove the saved browser profile after use. Neither API keys nor a paid model relay are bundled. For an existing local OpenAI-compatible streaming endpoint with tool support and browser CORS, set `HIVE_ROUTER` to its loopback base URL ending in /v1, `HIVE_MODEL` to the installed model identifier and `HIVE_LOCAL_MODEL=1` before building. Never put secrets in these public values. Compatibility with a particular live provider still needs testing.
+
+The [pinned Cognizant repository](https://github.com/cognizant-ai-labs/agentic-web/tree/588a6b150af31d513a3a8df1be2349d51eabeb58) supplies the runtime, checker and builder. The runtime licence travels with the generated site. The local host, mission and evidence sites share a maintainer. Their separate origins exercise the protocol boundary.
+
+### Add a link to another site
+
+Self-host [embed.js](public/embed.js) and supply a trusted publisher link. The component sets the initial duration and budget. A 5 MB selection disables compute. A simple link remains usable with scripting disabled on the host. To add protocol-based discovery as well, see [the campus host](agents/networks.mjs).
+
+```html
+<script type="module" src="/embed.js"></script>
+<hive-contribute duration="60" max-data-mb="5">
+  <a href="http://localhost:4173/">Review the Christchurch survey</a>
+</hive-contribute>
+```
+
+### Verify
+
+Stop local servers first for the automated browser suite. It creates a temporary in-memory run. Browser tests use intercepted inference responses and never require a real key.
+
+```sh
+npm run build
+npm test
+npx playwright install chromium
+npm run e2e
+node scripts/benchmark.mjs
+```
+
+For an installed Chrome-compatible binary set `CHROME_PATH` for Playwright and the benchmark. For the Cognizant checker, keep HIVE running and run `npm run check:agents` in another terminal. To select the browser, append `-- --chrome /path/to/chrome`. Repeat the following for each of ports 4173, 4174 and 4175.
+
+```sh
+node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only
+```
+
+See [test results and limitations](docs/verification.md), [raw timings](docs/benchmark.jsonl) and [data provenance, model details and reproduction](geo/README.md).
+
+### Scope and next release gates
+
+- This server listens on loopback and uses SQLite and server-sent events. Do not expose it directly to the public. There is no live deployment, hosted database, paid service or QR handoff to a physical phone in this build.
+- The budgets govern the selected task mode and fixed session assets. The page, chat, stream, browser cache, retries and protocol overhead prevent an exact metered-data guarantee. Do not use this as a carrier billing cap.
+- A matching score is reproducible, and reference values are public. The pilot cannot prove work, voter identity or roof accuracy. It has one review slot per cell. Production needs independent audits, multi-review conflict handling, scoped curator authentication, privacy retention and abuse controls.
+- Before judging, verify the applicable upstream spec revision, live tool-calling model, public HTTPS origins, actual device performance and free-tier ceilings. Benchmark verified changes per reviewer-minute against simple alternatives on a withheld area. Keep human review as the default until those results support a different choice.
+
+### Data credits
+
+Imagery via Toitū Te Whenua Land Information New Zealand. Christchurch City Council / AAM NZ (2015–16) and Environment Canterbury / Aerial Surveys (2025). HIVE resampled, mosaicked and compressed the images. Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [source links and modifications](geo/README.md). No institutional endorsement is implied.
