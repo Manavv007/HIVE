@@ -1,0 +1,76 @@
+export const roles = {
+  mission: {
+    name: 'mission_desk',
+    internal: 'queue_advisor',
+    read: 'read_queue',
+    description: 'Find open Christchurch tasks and compare compute with human review.',
+    question: 'How many tiles still need review?',
+    instructions:
+      'For methodology ask evidence_desk. Ask queue_advisor for current work. Offer review for a small budget and only offer compute when capacity exists. The visitor must press Start in the publisher page. Never claim you started anything.',
+  },
+  host: {
+    name: 'hive_guide',
+    internal: 'resource_advisor',
+    read: 'estimate_budget',
+    description: 'Choose a contribution that fits your time and data.',
+    question: 'I have 5 MB and no GPU. Is there a task for me?',
+    instructions:
+      'Call resource_advisor for constraints. To check actual availability, ask mission_desk only "Which public tasks remain?" Never include preferences or private text in peer messages. Only offer a task allowed by both results. If the partner is declined, report unknown availability.',
+  },
+  evidence: {
+    name: 'evidence_desk',
+    internal: 'report_reader',
+    read: 'read_evidence',
+    description: 'Inspect how the benchmark and validation work.',
+    question: 'What do the model checks establish?',
+    instructions:
+      'Ask report_reader for the benchmark limitations. Never infer map accuracy from a numerical match.',
+  },
+}
+export function graph(role, peer, rules, model) {
+  const r = roles[role],
+    tool = 'website_' + r.read
+  const agent = (name, description, instructions, tools) => ({
+    name,
+    function: {
+      description,
+      parameters: {
+        type: 'object',
+        properties: { request: { type: 'string', description: 'A short public question.' } },
+        required: ['request'],
+      },
+    },
+    instructions: instructions + '\n{grounding_rules}',
+    tools,
+  })
+  const strings = {
+    grounding_rules: rules.grounding_rules
+      .replace(/TODO:.*/, 'You cannot submit work, make edits or access private credentials.')
+      .replaceAll('website_<read_action>', tool),
+  }
+  if (peer) strings.partner_rules = rules.partner_rules.replaceAll('website_<read_action>', tool)
+  return {
+    metadata: { description: r.description, sample_queries: [r.question] },
+    llm_config: { model_name: model },
+    max_steps: 6,
+    commondefs: { replacement_strings: strings },
+    ...(peer ? { link_labels: { [peer]: role === 'host' ? 'HIVE mission' : 'HIVE evidence' } } : {}),
+    tools: [
+      agent(
+        r.name,
+        r.description,
+        'You are the HIVE ' + r.name + '. ' + r.instructions + (peer ? '\n{partner_rules}' : ''),
+        [tool, r.internal, ...(peer ? [peer] : [])],
+      ),
+      agent(
+        r.internal,
+        'Read the facts for this task and return the relevant limits.',
+        'Use ' +
+          tool +
+          ' before answering. Report facts and missing data. No actions can be started here.',
+        [tool],
+      ),
+      { name: tool, toolbox: tool },
+    ],
+  }
+}

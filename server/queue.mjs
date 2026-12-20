@@ -1,0 +1,212 @@
+import { DatabaseSync } from 'node:sqlite'
+import { randomUUID } from 'node:crypto'
+import ref from './reference.json' with { type: 'json' }
+
+export function demand(ok, message, status = 400) {
+  if (!ok) throw Object.assign(new Error(message), { status })
+}
+export const modes = ['review', 'compute']
+const ids = ref.map((_, i) => i)
+const average = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length
+const risk = (xs) => average(xs.toSorted((a, b) => b - a).slice(0, 8)) / 255
+const similarity = (a, b) => Math.max(0, 1 - Math.hypot(...a.map((v, i) => v - b[i])) / 160)
+export class Queue {
+  constructor(file = ':memory:', clock = Date.now) {
+    this.now = clock
+    this.db = new DatabaseSync(file)
+    this.db.exec(`
+   PRAGMA journal_mode=WAL;
+   CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY,mode TEXT,expires INTEGER);
+   CREATE TABLE IF NOT EXISTS leases (id TEXT PRIMARY KEY, session TEXT UNIQUE,mode TEXT,tile INTEGER,expires INTEGER,UNIQUE(mode,tile));
+   CREATE TABLE IF NOT EXISTS receipts (id TEXT PRIMARY KEY, session TEXT,mode TEXT,tile INTEGER,payload TEXT,status TEXT,created INTEGER);
+   CREATE UNIQUE INDEX IF NOT EXISTS final ON receipts(mode,tile) WHERE status='recorded';
+   CREATE TABLE IF NOT EXISTS decisions (seq INTEGER PRIMARY KEY,id TEXT,verdict TEXT,created INTEGER);
+  `)
+  }
+  all(sql, ...args) {
+    return this.db.prepare(sql).all(...args)
+  }
+  one(sql, ...args) {
+    return this.db.prepare(sql).get(...args)
+  }
+  run(sql, ...args) {
+    return this.db.prepare(sql).run(...args)
+  }
+  atomic(f) {
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      const result = f()
+      this.db.exec('COMMIT')
+      return result
+    } catch (e) {
+      this.db.exec('ROLLBACK')
+      throw e
+    }
+  }
+  clean() {
+    const now = this.now()
+    this.run('DELETE FROM leases WHERE expires<=?', now)
+    this.run('DELETE FROM sessions WHERE expires<=?', now)
+  }
+  session({ mode, seconds, mb }) {
+    demand(
+      modes.includes(mode) && [30, 60, 180].includes(seconds) && mb === (mode === 'review' ? 5 : 50),
+      'Invalid budget',
+    )
+    this.clean()
+    demand(this.one('SELECT COUNT(*) n FROM sessions').n < 100, 'Session limit reached', 429)
+    const id = randomUUID(),
+      expires = this.now() + seconds * 1000
+    this.run('INSERT INTO sessions VALUES (?,?,?)', id, mode, expires)
+    return { id, expires }
+  }
+  stop(id) {
+    this.run('DELETE FROM leases WHERE session=?', id)
+    this.run('DELETE FROM sessions WHERE id=?', id)
+    return { stopped: true }
+  }
+  state() {
+    const now = this.now()
+    const active = this.all('SELECT mode,tile,expires FROM leases WHERE expires>?', now)
+    const done = this.all(
+      "SELECT id,mode,tile,payload,created FROM receipts WHERE status='recorded' ORDER BY created",
+    )
+    const decisions = new Map(
+      this.all('SELECT * FROM decisions ORDER BY seq').map((d) => [d.id, d.verdict]),
+    )
+    const tiles = ids.map((tile) => ({ tile }))
+    for (const r of done) {
+      const t = tiles[r.tile],
+        p = JSON.parse(r.payload)
+      if (r.mode === 'compute') t.score = Math.round(100 * risk(p))
+      else {
+        t.vote = p
+        t.verdict = decisions.get(r.id) ?? 'pending'
+        t.reviewId = r.id
+      }
+    }
+    const seeds = tiles.filter((t) => t.verdict === 'confirmed' && t.vote === 'change')
+    const ranked = tiles.filter(
+      (t) => t.vote === undefined && !active.some((a) => a.mode === 'review' && a.tile === t.tile),
+    )
+    for (const t of ranked) {
+      const sim = Math.max(
+        0,
+        ...seeds.map((s) => similarity(ref[t.tile].features, ref[s.tile].features)),
+      )
+      t.similarity = seeds.length ? Math.round(100 * sim) : null
+      t.priority = (t.score ?? 0) * 0.55 + sim * 45
+    }
+    ranked.sort((a, b) => b.priority - a.priority || a.tile - b.tile)
+    const unused = tiles.filter(
+      (t) => t.score === undefined && !active.some((a) => a.tile === t.tile && a.mode === 'compute'),
+    )
+    return {
+      tiles,
+      active,
+      open: { review: ranked.length, compute: unused.length },
+      reviewOrder: ranked.map((t) => t.tile),
+      computeOrder: unused.map((t) => t.tile),
+      seeds: seeds.map((t) => t.tile),
+      quarantined: this.one("SELECT COUNT(*) n FROM receipts WHERE status='quarantined'").n,
+      nextExpiry: Math.min(...active.map((l) => l.expires), Infinity),
+    }
+  }
+  lease(id) {
+    return this.atomic(() => {
+      this.clean()
+      const s = this.one('SELECT * FROM sessions WHERE id=?', id)
+      demand(s, 'Session expired', 410)
+      const existing = this.one('SELECT id,tile,expires FROM leases WHERE session=?', id)
+      if (existing) return existing
+      const state = this.state(),
+        order = state[s.mode + 'Order']
+      if (!order.length) return { empty: true }
+      const review = s.mode === 'review'
+      const audit = review && state.tiles.filter((t) => t.vote).length % 5 === 4
+      const tile = order[audit ? Math.floor(Math.random() * order.length) : 0]
+      const lease = {
+        id: randomUUID(),
+        tile,
+        expires: Math.min(this.now() + (review ? 60000 : 12000), s.expires),
+      }
+      this.run('INSERT INTO leases VALUES (?,?,?,?,?)', lease.id, id, s.mode, tile, lease.expires)
+      return lease
+    })
+  }
+  submit(session, { id, tile, value }) {
+    demand(typeof id === 'string' && ids.includes(tile) && value !== undefined, 'Missing task')
+    const payload = JSON.stringify(value)
+    return this.atomic(() => {
+      const prior = this.one('SELECT * FROM receipts WHERE id=?', id)
+      if (prior) {
+        demand(
+          prior.session === session && prior.tile === tile && prior.payload === payload,
+          'Conflicting retry',
+          409,
+        )
+        return { id, tile, status: prior.status }
+      }
+      const l = this.one('SELECT * FROM leases WHERE id=? AND session=? AND tile=?', id, session, tile)
+      demand(l && l.expires > this.now(), 'Task expired or revoked', 409)
+      let status = 'recorded'
+      if (l.mode === 'compute') {
+        demand(
+          Array.isArray(value) &&
+            value.length === 64 &&
+            value.every((n) => Number.isInteger(n) && n >= 0 && n <= 255),
+          'Malformed scores',
+        )
+        const errors = value.map((n, i) => Math.abs(n - ref[tile].scores[i]))
+        if (Math.max(...errors) > 10 || average(errors) > 2) status = 'quarantined'
+      } else {
+        demand(['change', 'same', 'unsure', 'skip'].includes(value), 'Invalid review')
+        if (value === 'skip') status = 'skipped'
+      }
+      this.run(
+        'INSERT INTO receipts VALUES (?,?,?,?,?,?,?)',
+        id,
+        session,
+        l.mode,
+        tile,
+        payload,
+        status,
+        this.now(),
+      )
+      this.run('DELETE FROM leases WHERE id=?', id)
+      if (status === 'quarantined') this.stop(session)
+      return { id, tile, status }
+    })
+  }
+  decide({ id, verdict }) {
+    demand(
+      ['confirmed', 'rejected', 'pending'].includes(verdict) && typeof id === 'string',
+      'Invalid decision',
+    )
+    const r = this.one("SELECT * FROM receipts WHERE id=? AND mode='review' AND status='recorded'", id)
+    demand(r && JSON.parse(r.payload) !== 'unsure', 'No conclusive review', 409)
+    this.run('INSERT INTO decisions(id,verdict,created) VALUES (?,?,?)', id, verdict, this.now())
+    return { id, verdict }
+  }
+  export() {
+    return {
+      type: 'FeatureCollection',
+      name: 'HIVE review cells · Christchurch 2015–16 to 2025',
+      attribution:
+        'Christchurch City Council and Environment Canterbury via LINZ · CC BY 4.0 · derived review grid',
+      features: this.state()
+        .tiles.filter((t) => t.vote === 'change' && t.verdict === 'confirmed')
+        .map((t) => ({
+          type: 'Feature',
+          properties: {
+            tile: t.tile,
+            receipt: t.reviewId,
+            kind: 'review area',
+            model: 'change-v1',
+            status: t.verdict,
+          },
+          geometry: { type: 'Polygon', coordinates: [ref[t.tile].polygon] },
+        })),
+    }
+  }
+}
