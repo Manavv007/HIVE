@@ -124,6 +124,7 @@ for (const [i, role] of pages.entries()) {
         if (path === '/api/stop') result = queue.stop(sid)
         else if (path === '/api/lease') {
           result = queue.lease(sid)
+          if (result.waiting) return json(result)
           if (!result.empty) result.remainingMs = Math.max(0, result.expires - Date.now())
         } else if (path === '/api/result') result = queue.submit(sid, b)
         else demand(false, 'Unknown API', 404)

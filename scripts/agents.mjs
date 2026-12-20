@@ -55,7 +55,16 @@ for (const link of Object.values(links))
   if (new URL(link).origin !== link || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1):)/.test(link))
     throw Error('Use exact HTTPS origins or loopback for development')
 if (new Set(Object.values(links)).size !== 3) throw Error('Each site needs its own origin')
-const router = process.env.HIVE_ROUTER || 'https://api.otari.ai/api/v1'
+const defaultByok = 'https://api.otari.ai/api/v1'
+const router = process.env.HIVE_ROUTER || defaultByok
+const local = /^http:\/\/(localhost|127\.0\.0\.1):/.test(router)
+const localInference = local && process.env.HIVE_LOCAL_MODEL === '1'
+if (local && !localInference)
+  throw Error(
+    'Loopback inference requires HIVE_LOCAL_MODEL=1. No visitor keys are sent to this endpoint.',
+  )
+if (process.env.HIVE_LOCAL_MODEL === '1' && !local)
+  throw Error('Local inference requires a loopback HIVE_ROUTER URL.')
 const model = process.env.HIVE_MODEL || 'alibaba/qwen3.8-flash'
 if (
   new URL(router).username ||
@@ -85,10 +94,9 @@ for (const [role, r] of Object.entries(roles)) {
     ],
     llm_router: {
       base_url: router,
-      byok_router: router,
+      byok_router: local ? defaultByok : router,
       mock: false,
-      publisher_funded:
-        process.env.HIVE_LOCAL_MODEL === '1' && /^http:\/\/(localhost|127\.0\.0\.1):/.test(router),
+      publisher_funded: localInference,
     },
     allowed_peers: partner ? [links[partner]] : [],
     peer_policy: { mode: 'closed', deny_origins: [] },
@@ -115,7 +123,8 @@ for (const [role, r] of Object.entries(roles)) {
   json('links.json', { version: 1, networks: { [r.name]: {} } })
   write(
     dir + '/config.js',
-    'export const {role,links,callers} = ' + JSON.stringify({ role, links, callers }),
+    'export const {role,links,callers,localInference} = ' +
+      JSON.stringify({ role, links, callers, localInference }),
   )
   copyFileSync('agents/actions.js', dir + '/actions.js')
   if (callers.length)

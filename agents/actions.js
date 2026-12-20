@@ -10,7 +10,7 @@ export function registerActions(registry) {
       role === 'host'
         ? 'Return the per-mode data limits and publisher link. Pass a visitor-specified data limit in decimal MB if supplied.'
         : role === 'mission'
-          ? 'Return live open task counts and evidence link.'
+          ? 'Read live mission counts including open tasks, active checks, successful handoffs and the evidence link.'
           : 'Read attribution, methodology and evaluation limits.',
     inputSchema: {
       type: 'object',
@@ -25,6 +25,11 @@ export function registerActions(registry) {
           computeMB: 50,
           durations: [30, 60, 180],
           gpuRequired: false,
+          modes: {
+            review: 'Compare two aerial photos by eye and report whether a roof changed.',
+            compute: 'Run an automated roof check on the local CPU.',
+          },
+          limit: 'Budget selects a session mode. The number of tasks a visitor can finish is unknown.',
           fits:
             args.mb == null
               ? ['ask for budget']
@@ -52,8 +57,23 @@ export function registerActions(registry) {
         }
       const response = await fetch('/api/state')
       if (!response.ok) throw Error('Queue unavailable')
-      const { open } = await response.json()
-      return { open, reviewMB: 5, computeMB: 50, requiresExplicitStart: true, evidence: links.evidence }
+      const { open, active, contributions } = await response.json()
+      const coordination = {
+        inProgress: active.filter((a) => a.mode === 'compute').length,
+        recorded: contributions.workers.reduce((n, w) => n + w.completed, 0),
+        recovered: contributions.recovered,
+        contributingSessions: contributions.workers.filter((w) => w.completed > 0).length,
+      }
+      return {
+        statusLine: `${open.review} cell${open.review === 1 ? '' : 's'} open for review, ${coordination.recorded} compute check${coordination.recorded === 1 ? '' : 's'} recorded, ${coordination.recovered} check${coordination.recovered === 1 ? '' : 's'} recovered.`,
+        availableWork: `${open.review} review tasks and ${open.compute} compute tasks are available now.`,
+        open,
+        coordination,
+        reviewMB: 5,
+        computeMB: 50,
+        requiresExplicitStart: true,
+        evidence: links.evidence,
+      }
     },
   })
 }

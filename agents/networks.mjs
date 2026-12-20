@@ -6,7 +6,7 @@ export const roles = {
     description: 'Find open Christchurch tasks and compare compute with human review.',
     question: 'How many tiles still need review?',
     instructions:
-      'For methodology ask evidence_desk. Ask queue_advisor for current work. Offer review for a small budget and only offer compute when capacity exists. The visitor must press Start in the publisher page. Never claim you started anything.',
+      'For methodology ask evidence_desk. For live counts call website_read_queue. Copy the statusLine sentence exactly for progress questions. Copy availableWork for availability questions. Do not substitute open tasks for completed checks. A recovered cell already counts toward recorded work. Active checks may return to the queue. Never equate session counts with unique people. Offer review for a small budget and only offer compute when capacity exists. The visitor must press Start in the publisher page. Never claim you started anything.',
   },
   host: {
     name: 'hive_guide',
@@ -15,7 +15,7 @@ export const roles = {
     description: 'Choose a contribution that fits your time and data.',
     question: 'I have 5 MB and no GPU. Is there a task for me?',
     instructions:
-      'Call resource_advisor for constraints. To check actual availability, ask mission_desk only "Which public tasks remain?" Never include preferences or private text in peer messages. Only offer a task allowed by both results. If the partner is declined, report unknown availability.',
+      'Call resource_advisor for constraints. When asked about available work you must also ask mission_desk only "Which public tasks remain?" Never include preferences or private text in peer messages. Only offer a task allowed by both results. State the eligible mode and its description from modes. The public question is a request to a peer, never a volunteer task. Never promise how many tasks the user can complete. Open counts apply to the entire mission. If the partner is declined, report unknown availability.',
   },
   evidence: {
     name: 'evidence_desk',

@@ -16,6 +16,11 @@ export type Tile = {
 export type Snapshot = {
   tiles: Tile[]
   active: { tile: number; mode: Mode }[]
+  contributions: {
+    workers: { number: number; completed: number; tile?: number }[]
+    recovered: number
+    transfers: { tile: number; from: number; to: number; recovered: boolean }[]
+  }
   seeds: number[]
   open: Record<Mode, number>
   quarantined: number
@@ -123,13 +128,30 @@ export class Session {
       this.stop((e as Error).message, this.state.mode === 'compute')
     }
   }
+  private standingBy = false
+  wake(snapshot: Snapshot) {
+    if (!this.standingBy || !this.live()) return
+    if (snapshot.open.compute > 0 || !snapshot.active.some((a) => a.mode === 'compute')) {
+      clearTimeout(this.next)
+      void this.take()
+    }
+  }
   private async take() {
     try {
       if (!this.live()) return
+      this.standingBy = false
       this.guard(10000, 'Task request timed out.')
       const requested = performance.now()
       const task = await post('lease', {}, this.token, this.abort.signal)
       if (!this.live()) return
+      if (task.waiting && this.worker) {
+        clearTimeout(this.watchdog)
+        this.standingBy = true
+        this.send({ message: 'Waiting for the last checks. Ready to take over a released cell.' })
+        // Backstop for a disconnected event stream or an update racing the response.
+        this.next = window.setTimeout(() => this.take(), 2000)
+        return
+      }
       if (task.empty) return this.stop('No open tasks right now')
       // Subtract the entire round trip instead of relying on synchronized clocks.
       const remaining = task.remainingMs - (performance.now() - requested)

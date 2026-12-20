@@ -20,6 +20,13 @@ export class Queue {
    CREATE TABLE IF NOT EXISTS leases (id TEXT PRIMARY KEY, session TEXT UNIQUE,mode TEXT,tile INTEGER,expires INTEGER,UNIQUE(mode,tile));
    CREATE TABLE IF NOT EXISTS receipts (id TEXT PRIMARY KEY, session TEXT,mode TEXT,tile INTEGER,payload TEXT,status TEXT,created INTEGER);
    CREATE UNIQUE INDEX IF NOT EXISTS final ON receipts(mode,tile) WHERE status='recorded';
+   CREATE TABLE IF NOT EXISTS compute_claims (
+     seq INTEGER PRIMARY KEY,id TEXT UNIQUE,session TEXT,tile INTEGER
+   );
+   INSERT OR IGNORE INTO compute_claims(id,session,tile)
+     SELECT id,session,tile FROM receipts WHERE mode='compute' ORDER BY created,rowid;
+   INSERT OR IGNORE INTO compute_claims(id,session,tile)
+     SELECT id,session,tile FROM leases WHERE mode='compute';
    CREATE TABLE IF NOT EXISTS decisions (seq INTEGER PRIMARY KEY,id TEXT,verdict TEXT,created INTEGER);
   `)
     const previous = this.one(
@@ -74,6 +81,35 @@ export class Queue {
     this.run('DELETE FROM sessions WHERE id=?', id)
     return { stopped: true }
   }
+  // Derive stable mission-local numbers from claim order. Never expose bearer tokens.
+  contributions(now) {
+    const rows = this.all(`
+      SELECT c.session,c.tile,r.status,l.expires FROM compute_claims c
+      LEFT JOIN receipts r ON r.id=c.id
+      LEFT JOIN leases l ON l.id=c.id ORDER BY c.seq`)
+    const workers = new Map(),
+      owners = new Map(),
+      handoffs = new Map()
+    for (const r of rows) {
+      if (!workers.has(r.session)) workers.set(r.session, { number: workers.size + 1, completed: 0 })
+      const w = workers.get(r.session),
+        previous = owners.get(r.tile)
+      if (previous && previous !== w.number)
+        handoffs.set(r.tile, { tile: r.tile, from: previous, to: w.number, recovered: false })
+      owners.set(r.tile, w.number)
+      if (r.status === 'recorded') {
+        w.completed++
+        const transfer = handoffs.get(r.tile)
+        if (transfer) transfer.recovered = true
+      } else if (r.expires > now) w.tile = r.tile
+    }
+    const transfers = [...handoffs.values()]
+    return {
+      workers: [...workers.values()].filter((w) => w.completed || w.tile !== undefined),
+      recovered: transfers.filter((t) => t.recovered).length,
+      transfers: transfers.slice(-5).reverse(),
+    }
+  }
   state() {
     const now = this.now()
     const active = this.all('SELECT mode,tile,expires FROM leases WHERE expires>?', now)
@@ -123,6 +159,7 @@ export class Queue {
     )
     return {
       tiles,
+      contributions: this.contributions(now),
       active,
       open: { review: ranked.length, compute: unused.length },
       related,
@@ -142,7 +179,13 @@ export class Queue {
       if (existing) return existing
       const state = this.state(),
         order = state[s.mode + 'Order']
-      if (!order.length) return { empty: true }
+      if (!order.length) {
+        // A final in-flight task may still be lost. Let the remaining volunteers
+        // stay available within their original deadlines without locking a cell.
+        if (s.mode === 'compute' && state.active.some((a) => a.mode === 'compute'))
+          return { waiting: true }
+        return { empty: true }
+      }
       const review = s.mode === 'review'
       const audit = review && state.tiles.filter((t) => t.vote).length % 5 === 4
       const tile = order[audit ? Math.floor(Math.random() * order.length) : 0]
@@ -152,6 +195,8 @@ export class Queue {
         expires: Math.min(this.now() + (review ? 60000 : 12000), s.expires),
       }
       this.run('INSERT INTO leases VALUES (?,?,?,?,?)', lease.id, id, s.mode, tile, lease.expires)
+      if (!review)
+        this.run('INSERT INTO compute_claims(id,session,tile) VALUES (?,?,?)', lease.id, id, tile)
       return lease
     })
   }

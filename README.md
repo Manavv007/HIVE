@@ -15,7 +15,7 @@ The 271,824-byte U-Net matched Python on all 96 held-out masks in Chromium. It r
 Use Node.js 24, npm and curl on the PATH. The first build downloads the pinned Cognizant runtime archive and verifies its digest. Python is only needed to regenerate the data. No cloud account or inference key is required for the survey.
 
 ```sh
-git clone --branch feat/hive-christchurch-pilot https://github.com/Manavv007/HIVE.git
+git clone https://github.com/Manavv007/HIVE.git
 cd HIVE
 npm ci
 npm run dev
@@ -32,18 +32,26 @@ Open [Mission control](http://localhost:4173/). This command builds once and sta
 
 ### Rehearse the full workflow
 
-1. On the mission site, choose **Share compute** and a time limit. The first run loads about 15 MB of WASM and uses one CPU worker. The worker verifies its cached runtime before reuse. It checks CPU speed with a synthetic input before claiming any work. If setup stalls or the probe is too slow, select **Choose image review** and explicitly start a new review. The session summary lists setup time and measured worker transfers when available. The pilot is intentionally small. Work stops early when all tasks are taken. For parallel operation open two separate browser windows and start them together.
+1. On the mission site, choose **Share compute** and a time limit. The first run loads about 15 MB of WASM and uses one CPU worker. The worker verifies its cached runtime before reuse. It checks CPU speed with a synthetic input before claiming any work. If setup stalls or the probe is too slow, select **Choose image review** and explicitly start a new review. The session summary lists setup time and measured worker transfers when available. The pilot is intentionally small. Work stops early once all checks are complete. For parallel operation open two separate browser windows and start them together.
 2. Once all 48 checks are recorded, choose **Show roof outlines** below the map. Drag the divider and inspect a cell. **Unverified GeoJSON** downloads three layers of proposals. Unmatched regions overlap 2025 proposals and can be false positives.
 3. Return to **Review images**. Compare roof shapes and ignore trees, shadows and traffic. Record a change only if you see evidence for it. Use **Unsure** when appropriate. Hiding the tab stops participation. Individual reviews have a maximum 60-second claim even in a three-minute session. A connection loss can leave the last receipt uncertain.
 4. Open **Inspect grid** or select a cell in the progress strip. Volunteers only submit provisional reports. To adjudicate them, set a private `CURATOR_KEY` in the server process environment before starting the server. If unset, decisions are disabled. Never commit the value or use a Vite client variable.
 5. In a reviewed cell, expand **Curator decision**. Confirm, reject or return it to pending. A confirmed change with a model result reveals similar unchecked cells. The main queue prioritizes 2025 roof uncertainty with occasional random audits. **Confirmed areas** downloads a GeoJSON FeatureCollection for inspection in QGIS. An empty collection means no approved changes.
 6. Local state persists in `.local/pilot-v2.sqlite`. Version 1 files stay untouched. Use a fresh database if overriding the default. To rehearse without touching saved results, start a new process with `HIVE_DB=:memory:` or choose a different SQLite filename. In PowerShell, use `$env:HIVE_DB=':memory:'` before `npm start`. An in-memory run ends with the process.
 
+### Live coordination
+
+**Compute contributions** shows the cell each session holds, the number of checks it finished and recent handoffs. Each bar uses all 48 cells as the denominator. A session number is local to this mission. The board does not identify a device or a person.
+
+![Three browser sessions finished 25, 12 and 11 checks. Session 2 recovered D2 from session 1.](docs/session-handoff.png)
+
+If every unfinished cell is claimed, workers stay available until the last result arrives or their own time runs out. A released or expired lease wakes them. A stale submission cannot replace the new holder’s result. Run `npx playwright test recovery.spec.mjs` after building to exercise the disconnection and stale replay. See the [test method](docs/coordination.md).
+
 ### Agent integration
 
 HIVE generates a two-agent network per site from [the network definitions](agents/networks.mjs). The [build script](scripts/agents.mjs) emits JSON-form HOCON, resolved network JSON, public manifests, links, runtime files and action bridges. Each site runs the graph in the browser. Agents can inspect constraints, queue counts and evaluation limits. All session writes require direct user interaction on the mission page.
 
-The optional chat uses the Cognizant provider settings. Otari is the default BYOK route. The reference UI also supports other providers. Connecting one may incur provider charges. Avoid personal data, use a limited key, and remove the saved browser profile after use. Neither API keys nor a paid model relay are bundled. For an existing local OpenAI-compatible streaming endpoint with tool support and browser CORS, set `HIVE_ROUTER` to its loopback base URL ending in /v1, `HIVE_MODEL` to the installed model identifier and `HIVE_LOCAL_MODEL=1` before building. Never put secrets in these public values. Compatibility with a particular live provider still needs testing.
+The optional chat uses the Cognizant provider settings. Otari is the default BYOK route. The reference UI also supports other providers. Connecting one may incur provider charges. Avoid personal data, use a limited key, and remove the saved browser profile after use. Neither API keys nor a paid model relay are bundled. For an existing local OpenAI-compatible streaming endpoint with tool support and browser CORS, set `HIVE_ROUTER` to its loopback base URL ending in /v1, `HIVE_MODEL` to the installed model identifier and `HIVE_LOCAL_MODEL=1` before building. Never put secrets in these public values. The [local model test](docs/coordination.md#local-inference) runs actual tool calls through the Cognizant engine without paid inference. The model can misstate counts. Check the board before acting on its answers.
 
 The [pinned Cognizant repository](https://github.com/cognizant-ai-labs/agentic-web/tree/588a6b150af31d513a3a8df1be2349d51eabeb58) supplies the runtime, checker and builder. The runtime licence travels with the generated site. The local host, mission and evidence sites share a maintainer. Their separate origins exercise the protocol boundary.
 
@@ -83,7 +91,7 @@ See [test results and limitations](docs/verification.md), [raw timings](docs/ses
 - This server listens on loopback and uses SQLite and server-sent events. Do not expose it directly to the public. There is no live deployment, hosted database, paid service or QR handoff to a physical phone in this build.
 - The budgets govern the selected task mode and fixed session assets. The page, chat, stream, browser cache, retries and protocol overhead prevent an exact metered-data guarantee. Do not use this as a carrier billing cap.
 - A matching score is reproducible, and reference values are public. The pilot cannot prove work, voter identity or the correctness of a particular change. It has one review slot per cell. Production needs independent audits, multi-review conflict handling, scoped curator authentication, privacy retention and abuse controls.
-- Before judging, verify the applicable upstream spec revision, live tool-calling model, public HTTPS origins, actual device performance and free-tier ceilings. Benchmark verified changes per reviewer-minute against simple alternatives on a withheld area. Keep human review as the default until those results support a different choice.
+- Before judging, verify the applicable upstream spec revision, the chosen hosted model, public HTTPS origins, actual device performance and free-tier ceilings. Benchmark verified changes per reviewer-minute against simple alternatives on a withheld area. Keep human review as the default until those results support a different choice.
 
 ### Data credits
 

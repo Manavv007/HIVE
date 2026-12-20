@@ -803,3 +803,99 @@ figcaption {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.contributions {
+  padding: 18px 20px;
+  margin: 22px 0;
+  background: #f3f7f3;
+  border-radius: 14px;
+}
+.contribTitle,
+.contribTitle strong,
+.transfers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.contribTitle {
+  justify-content: space-between;
+  margin-bottom: 13px;
+}
+.contribTitle span,
+.contributions p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.contributions p {
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+.workerRows {
+  max-height: 190px;
+  overflow-y: auto;
+}
+.workerRow {
+  display: grid;
+  grid-template-columns: 100px 1fr 72px 105px;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.workerRow span:nth-child(3) {
+  font: 12px var(--mono);
+  text-align: right;
+}
+.workerRow > :last-child {
+  justify-self: end;
+}
+.workerRow span:last-child {
+  color: var(--muted);
+}
+.workerTrack {
+  border-radius: 6px;
+  background: #dce7de;
+  height: 10px;
+  overflow: hidden;
+}
+.workerTrack div {
+  background: #18785a;
+  height: 100%;
+  border-radius: inherit;
+}
+.workerRow button,
+.transfers button {
+  padding: 6px 9px;
+  font-size: 12px;
+  background: #ffedc4;
+  border-radius: 6px;
+}
+.transfers {
+  margin-top: 12px;
+}
+.transfers button {
+  background: white;
+  border: 1px solid var(--line);
+}
+.transfers b {
+  font: 12px var(--mono);
+  margin-right: 6px;
+}
+@media (max-width: 600px) {
+  .contributions {
+    padding: 14px;
+  }
+  .workerRow {
+    grid-template-columns: 1fr auto auto;
+    gap: 4px 8px;
+    padding: 7px 0;
+    font-size: 12px;
+  }
+  .workerTrack {
+    grid-area: 2 / 1 / 3 / 4;
+    height: 7px;
+  }
+  .workerRow button {
+    padding: 5px;
+  }
+}

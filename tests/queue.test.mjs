@@ -159,3 +159,48 @@ test('a roof spanning a cell seam stays whole and small shifts are ignored', () 
   assert.equal(paths.after.length, 1)
   assert.equal(paths.unmatched.length, 0)
 })
+
+test('standby recovers an abandoned last tile once without disclosing session keys', () => {
+  let time = 1000
+  const q = new Queue(':memory:', () => time)
+  compute(q, 47)
+  const first = join(q, 'compute'),
+    second = join(q, 'compute'),
+    third = join(q, 'compute')
+  const lost = q.lease(first)
+  assert.deepEqual(q.lease(second), { waiting: true })
+  time += 12001
+  const claim = q.lease(second)
+  assert.equal(claim.tile, lost.tile)
+  assert.deepEqual(q.lease(third), { waiting: true })
+  const before = q.state()
+  assert.equal(before.contributions.recovered, 0)
+  assert.equal(before.contributions.transfers[0].to, 3)
+  for (const key of [first, second, third, claim.id]) assert.ok(!JSON.stringify(before).includes(key))
+  const value = result(claim.tile)
+  assert.throws(() => q.submit(first, { ...lost, value }), /expired/)
+  const ack = q.submit(second, { ...claim, value })
+  assert.deepEqual(q.submit(second, { ...claim, value }), ack)
+  const after = q.state()
+  assert.deepEqual(
+    after.contributions.workers.map((w) => w.completed),
+    [47, 1],
+  )
+  assert.equal(after.contributions.recovered, 1)
+  assert.deepEqual(q.lease(third), { empty: true })
+})
+
+test('releases and quarantines alone cannot earn recovered credit', () => {
+  const q = new Queue()
+  const ids = [join(q, 'compute'), join(q, 'compute'), join(q, 'compute')]
+  const a = q.lease(ids[0])
+  q.stop(ids[0])
+  const b = q.lease(ids[1])
+  assert.equal(b.tile, a.tile)
+  q.submit(ids[1], { ...b, value: { ...result(b.tile), scores: Array(64).fill(0) } })
+  assert.equal(q.state().contributions.recovered, 0)
+  const c = q.lease(ids[2])
+  q.submit(ids[2], { ...c, value: result(c.tile) })
+  assert.equal(q.state().contributions.recovered, 1)
+  assert.equal(q.state().contributions.transfers.length, 1)
+})

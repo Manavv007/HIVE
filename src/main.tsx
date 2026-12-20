@@ -24,7 +24,7 @@ import { Session, label, post, type Mode, type Tile, type Snapshot, type Progres
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 
-const { role, links } = await import(/* @vite-ignore */ String('/config.js'))
+const { role, links, localInference } = await import(/* @vite-ignore */ String('/config.js'))
 const params = new URLSearchParams(location.search)
 const requestedTime = Number(params.get('seconds'))
 const requestedBudget = Number(params.get('mb'))
@@ -55,8 +55,10 @@ function Assistant() {
         <small>{status}</small>
       </div>
       <p>
-        Choose your inference provider in settings. It receives your messages and tool results and may
-        charge for usage. Chat is optional. Only you can start a contribution.
+        {localInference
+          ? 'This build defaults to a local model. No API key is required. A saved or manually selected provider may send your messages and tool results off this device.'
+          : 'Choose your inference provider in settings. It receives your messages and tool results and may charge for usage.'}{' '}
+        Chat is optional. Check live counts against the board. Only you can start a contribution.
       </p>
       <div id="agent-app">
         <div data-ns-slot="header" />
@@ -390,6 +392,57 @@ function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?:
     </Modal>
   )
 }
+function Contributions({ s, inspect }: { s: Snapshot; inspect: (tile: number) => void }) {
+  const { workers, transfers, recovered } = s.contributions
+  if (!workers.length && !transfers.length) return null
+  const running = workers.filter((w) => w.tile !== undefined).length
+  return (
+    <section className="contributions" aria-label="Compute contributions">
+      <div className="contribTitle">
+        <strong>
+          <Cpu size={18} /> Compute contributions
+        </strong>
+        <span>
+          {running} working · {recovered} recovered
+        </span>
+      </div>
+      <div className="workerRows">
+        {workers.map((w) => (
+          <div key={w.number} className="workerRow">
+            <span>Session {w.number}</span>
+            <div className="workerTrack" aria-hidden="true">
+              <div style={{ width: (w.completed / 48) * 100 + '%' }} />
+            </div>
+            <span>{w.completed} / 48</span>
+            {w.tile === undefined ? (
+              <span>Idle</span>
+            ) : (
+              <button onClick={() => inspect(w.tile!)}>Checking {label(w.tile)}</button>
+            )}
+          </div>
+        ))}
+      </div>
+      {transfers.length > 0 && (
+        <div className="transfers">
+          {transfers.map((t) => (
+            <button key={t.tile} onClick={() => inspect(t.tile)}>
+              <b>{label(t.tile)}</b> Session {t.from} → {t.to} ·{' '}
+              {t.recovered
+                ? 'Recovered'
+                : s.active.some((a) => a.mode === 'compute' && a.tile === t.tile)
+                  ? 'Reassigned'
+                  : 'Released'}
+            </button>
+          ))}
+        </div>
+      )}
+      <p>
+        Bars show each session’s share of the 48 cells. Recovered cells count once, under the session
+        that finished the check.
+      </p>
+    </section>
+  )
+}
 function Mission() {
   const [s, set] = useState<Snapshot>()
   const [online, connect] = useState(false)
@@ -423,7 +476,9 @@ function Mission() {
   useEffect(() => {
     const events = new EventSource('/api/events')
     events.onmessage = (e) => {
-      set(JSON.parse(e.data))
+      const snapshot: Snapshot = JSON.parse(e.data)
+      set(snapshot)
+      run.current?.wake(snapshot)
       connect(true)
     }
     events.onerror = () => connect(false)
@@ -527,6 +582,8 @@ function Mission() {
                   ? 'Checks CPU speed. Loads ~16 MB and may cache the 15 MB runtime. Sends roof masks, features and scores to this mission. May increase power use.'
                   : 'Sends your choices to this mission for curator review.'}{' '}
                 Stops if hidden. Budget covers session assets, excluding network overhead.
+                {mode === 'compute' &&
+                  ' The worker may wait for unfinished cells until your timer ends.'}
               </div>
               <button className="primary" disabled={!online || !s?.open[mode]} onClick={start}>
                 {online && !s?.open[mode]
@@ -667,6 +724,7 @@ function Mission() {
           <span>Reviewed</span>
           <span>Confirmed</span>
         </div>
+        {s && !blinded && <Contributions s={s} inspect={view} />}
         {!!s?.quarantined && <p>{s.quarantined} mismatched result(s) quarantined.</p>}
         {models === 48 && !blinded && (
           <div className="proposals">
