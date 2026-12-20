@@ -1,0 +1,201 @@
+{
+  "sha256": "fc10b4fde0a78736ac4e9d12c9761777038072c5203bc72040c6bd0bb02f28ab",
+  "threshold": 0.5,
+  "hive": {
+    "025025": {
+      "pixel": {
+        "matched": 130794,
+        "predicted": 166850,
+        "reference": 177337,
+        "precision": 0.7839,
+        "recall": 0.73754,
+        "iou": 0.61293
+      },
+      "object": {
+        "matched": 107,
+        "predicted": 232,
+        "reference": 153,
+        "precision": 0.46121,
+        "recall": 0.69935
+      }
+    },
+    "029031": {
+      "pixel": {
+        "matched": 159725,
+        "predicted": 189691,
+        "reference": 261486,
+        "precision": 0.84203,
+        "recall": 0.61084,
+        "iou": 0.54803
+      },
+      "object": {
+        "matched": 42,
+        "predicted": 183,
+        "reference": 106,
+        "precision": 0.22951,
+        "recall": 0.39623
+      }
+    },
+    "pooled": {
+      "pixel": {
+        "matched": 290519,
+        "predicted": 356541,
+        "reference": 438823,
+        "precision": 0.81483,
+        "recall": 0.66204,
+        "iou": 0.57546
+      },
+      "object": {
+        "matched": 149,
+        "predicted": 415,
+        "reference": 259,
+        "precision": 0.35904,
+        "recall": 0.57529
+      }
+    }
+  },
+  "hot": {
+    "025025": {
+      "pixel": {
+        "matched": 154005,
+        "predicted": 191513,
+        "reference": 177337,
+        "precision": 0.80415,
+        "recall": 0.86843,
+        "iou": 0.71682
+      },
+      "object": {
+        "matched": 82,
+        "predicted": 116,
+        "reference": 153,
+        "precision": 0.7069,
+        "recall": 0.53595
+      }
+    },
+    "029031": {
+      "pixel": {
+        "matched": 235209,
+        "predicted": 261364,
+        "reference": 261486,
+        "precision": 0.89993,
+        "recall": 0.89951,
+        "iou": 0.81772
+      },
+      "object": {
+        "matched": 12,
+        "predicted": 30,
+        "reference": 106,
+        "precision": 0.4,
+        "recall": 0.11321
+      }
+    },
+    "pooled": {
+      "pixel": {
+        "matched": 389214,
+        "predicted": 452877,
+        "reference": 438823,
+        "precision": 0.85943,
+        "recall": 0.88695,
+        "iou": 0.77458
+      },
+      "object": {
+        "matched": 94,
+        "predicted": 146,
+        "reference": 259,
+        "precision": 0.64384,
+        "recall": 0.36293
+      }
+    }
+  },
+  "whu": {
+    "025025": {
+      "pixel": {
+        "matched": 146965,
+        "predicted": 165188,
+        "reference": 177337,
+        "precision": 0.88968,
+        "recall": 0.82873,
+        "iou": 0.75151
+      },
+      "object": {
+        "matched": 106,
+        "predicted": 137,
+        "reference": 153,
+        "precision": 0.77372,
+        "recall": 0.69281
+      }
+    },
+    "029031": {
+      "pixel": {
+        "matched": 235644,
+        "predicted": 254265,
+        "reference": 261486,
+        "precision": 0.92677,
+        "recall": 0.90117,
+        "iou": 0.84126
+      },
+      "object": {
+        "matched": 15,
+        "predicted": 34,
+        "reference": 106,
+        "precision": 0.44118,
+        "recall": 0.14151
+      }
+    },
+    "pooled": {
+      "pixel": {
+        "matched": 382609,
+        "predicted": 419453,
+        "reference": 438823,
+        "precision": 0.91216,
+        "recall": 0.8719,
+        "iou": 0.80436
+      },
+      "object": {
+        "matched": 121,
+        "predicted": 171,
+        "reference": 259,
+        "precision": 0.7076,
+        "recall": 0.46718
+      }
+    }
+  },
+  "simulation": {
+    "cells": 96,
+    "positiveSeeds": 57,
+    "missedObjects": 110,
+    "errorPixels": 214326,
+    "results": {
+      "random": {
+        "misses20": 22.66982,
+        "iou21": 0.65968,
+        "misses50": 56.8193,
+        "iou51": 0.78669
+      },
+      "density": {
+        "misses20": 40.84211,
+        "iou21": 0.70486,
+        "misses50": 83.75439,
+        "iou51": 0.88952
+      },
+      "uncertainty": {
+        "misses20": 37.64912,
+        "iou21": 0.74379,
+        "misses50": 86.94737,
+        "iou51": 0.91774
+      },
+      "colour": {
+        "misses20": 36.92982,
+        "iou21": 0.74368,
+        "misses50": 86.92982,
+        "iou51": 0.91682
+      },
+      "embedding": {
+        "misses20": 35.26316,
+        "iou21": 0.73941,
+        "misses50": 82.42105,
+        "iou51": 0.90072
+      }
+    }
+  }
+}

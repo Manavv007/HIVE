@@ -1,0 +1,38 @@
+{
+  "name": "hive",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build && node scripts/agents.mjs",
+    "dev": "npm run build && npm start",
+    "start": "node server/start.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "e2e": "playwright test",
+    "check:agents": "node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "d3-contour": "^4.0.3",
+    "lucide-react": "^1.94.0",
+    "onnxruntime-web": "^1.31.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "fflate": "^0.8.4",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
