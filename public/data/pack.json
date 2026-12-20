@@ -1,0 +1,14 @@
+{
+  "after.webp": {
+    "bytes": 226588,
+    "sha256": "7b3bcf2909a584965136b44fd5b0202052ec1c088d24f450dd7320998e6dfe82"
+  },
+  "before.webp": {
+    "bytes": 240742,
+    "sha256": "a887c85538da673463916664d65ad83c3fb1b6112dda157ccec974bd108bc957"
+  },
+  "change.onnx": {
+    "bytes": 969,
+    "sha256": "af51d9211265e371bdaae4b44059c5edc114d4ceb0566a1b55ec85370c141c98"
+  }
+}
