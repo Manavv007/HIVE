@@ -124,11 +124,48 @@ function Credits() {
     <p className="credits">
       Imagery via <a href="https://registry.opendata.aws/nz-imagery/">LINZ</a> · Christchurch City
       Council / AAM NZ (2015–16) · Environment Canterbury / Aerial Surveys (2025) · Cropped, resampled
-      and combined under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      and combined. Model training used Environment Canterbury / Landpro (2020–21) and Crown copyright
+      LINZ NZ Building Outlines under{' '}
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
     </p>
   )
 }
-function Crop({ tile, year }: { tile: number; year: string }) {
+type Outlines = Record<'before' | 'after' | 'unmatched', string[]>
+function Outline({
+  lines,
+  tile,
+  clip,
+  accent = false,
+}: {
+  lines: string[]
+  tile?: number
+  clip?: string
+  accent?: boolean
+}) {
+  const box =
+    tile === undefined
+      ? '0 0 1024 768'
+      : (tile % 8) * 128 + ' ' + Math.floor(tile / 8) * 128 + ' 128 128'
+  return (
+    <svg
+      className={accent ? 'outlines added' : 'outlines'}
+      viewBox={box}
+      style={{ clipPath: clip }}
+      aria-hidden="true"
+    >
+      <path fillRule="evenodd" d={lines.join('')} />
+    </svg>
+  )
+}
+function Crop({
+  tile,
+  year,
+  outlines,
+}: {
+  tile: number
+  year: 'before' | 'after'
+  outlines?: Outlines
+}) {
   return (
     <figure>
       <div
@@ -137,20 +174,39 @@ function Crop({ tile, year }: { tile: number; year: string }) {
           backgroundImage: 'url(/data/' + year + '.webp)',
           backgroundPosition: ((tile % 8) / 7) * 100 + '% ' + (Math.floor(tile / 8) / 5) * 100 + '%',
         }}
-      />
+      >
+        {outlines && <Outline tile={tile} lines={outlines[year]} />}
+        {outlines && year === 'after' && <Outline tile={tile} lines={outlines.unmatched} accent />}
+      </div>
       <figcaption>{year === 'before' ? '2015–16' : '2025'}</figcaption>
     </figure>
   )
 }
-function Pair({ tile }: { tile: number }) {
+function Pair({ tile, outlines }: { tile: number; outlines?: Outlines }) {
   return (
     <div className="pair">
-      <Crop year="before" tile={tile} />
-      <Crop year="after" tile={tile} />
+      <Crop year="before" tile={tile} outlines={outlines} />
+      <Crop year="after" tile={tile} outlines={outlines} />
     </div>
   )
 }
-function MapView({ s, inspect, focus }: { s?: Snapshot; inspect: (t: number) => void; focus?: number }) {
+function MapView({
+  s,
+  inspect,
+  focus,
+  outlines,
+  toggleOutlines,
+  waiting,
+  blinded,
+}: {
+  s?: Snapshot
+  inspect: (t: number) => void
+  focus?: number
+  outlines?: Outlines
+  toggleOutlines: () => void
+  waiting: string
+  blinded: boolean
+}) {
   const [split, setSplit] = useState(43)
   const [grid, toggle] = useState(false)
   return (
@@ -166,6 +222,13 @@ function MapView({ s, inspect, focus }: { s?: Snapshot; inspect: (t: number) => 
               alt="Earlier survey, 2015–16"
               style={{ clipPath: 'inset(0 ' + (100 - split) + '% 0 0)' }}
             />
+            {outlines && (
+              <>
+                <Outline lines={outlines.before} clip={'inset(0 ' + (100 - split) + '% 0 0)'} />
+                <Outline lines={outlines.after} clip={'inset(0 0 0 ' + split + '%)'} />
+                <Outline lines={outlines.unmatched} clip={'inset(0 0 0 ' + split + '%)'} accent />
+              </>
+            )}
             <span className="year left">2015–16</span>
             <span className="year right">2025</span>
             <div className="divider" style={{ left: split + '%' }}>
@@ -226,21 +289,59 @@ function MapView({ s, inspect, focus }: { s?: Snapshot; inspect: (t: number) => 
           {grid ? 'Compare years' : 'Inspect grid'}
         </button>
       </div>
+      {!blinded && s?.tiles.every((t) => t.score !== undefined) && !grid && (
+        <div className="layerbar">
+          <button
+            className="text"
+            aria-pressed={!!outlines}
+            onClick={toggleOutlines}
+            disabled={waiting === 'Loading…'}
+          >
+            <Layers3 size={16} />
+            {outlines ? 'Hide roof outlines' : 'Show roof outlines'}
+          </button>
+          {outlines ? (
+            <span>
+              <i />
+              Predicted roof <i />
+              {outlines.unmatched.length} unmatched regions
+            </span>
+          ) : (
+            <span role="status">{waiting || 'Unverified model predictions'}</span>
+          )}
+        </div>
+      )}
     </section>
   )
 }
-function Detail({ t, close }: { t: Tile; close: () => void }) {
+function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?: Outlines }) {
   const [message, set] = useState('')
   return (
     <Modal close={close} title={'Cell ' + label(t.tile)}>
-      <Pair tile={t.tile} />
+      <Pair tile={t.tile} outlines={outlines} />
+      {t.roofArea && (
+        <div className="arearead">
+          <strong>Predicted roof cover</strong>
+          <span>
+            {t.roofArea[0].toLocaleString()} → {t.roofArea[1].toLocaleString()} m²
+          </span>
+          <strong>2025 uncertainty</strong>
+          <span>{t.uncertainty} / 100</span>
+        </div>
+      )}
+      {outlines && (
+        <p>
+          Green outlines show predicted roofs. Amber marks parts without a nearby match in the older
+          survey. Alignment errors can cause false changes.
+        </p>
+      )}
       <p>
         60 × 60 m · Change score {t.score ?? 'unavailable'} · Review {t.vote ?? 'open'} · Decision{' '}
         {t.verdict ?? 'pending'}
       </p>
       <p>
-        Higher scores suggest visible differences. Trees, shadows and road works can also cause them.
-        Each score is checked against an offline CPU run.
+        Higher uncertainty moves a cell up the review queue. Change scores also respond to trees, shadows
+        and road works. Model checks verify numerical consistency only.
       </p>
       {t.reviewId && <small>Receipt {t.reviewId}</small>}
       {t.reviewId && t.vote !== 'unsure' && (
@@ -265,8 +366,8 @@ function Detail({ t, close }: { t: Tile; close: () => void }) {
             }}
           >
             <p>
-              Confirming a change makes it a reference for similar cells. Only confirmed change areas
-              appear in the export.
+              Confirming a change makes it a reference for similar cells. Only confirmed changes appear
+              in the review-area export.
             </p>
             <select aria-label="Decision" name="verdict">
               <option>confirmed</option>
@@ -296,6 +397,22 @@ function Mission() {
   const [seconds, time] = useState([30, 60, 180].includes(requestedTime) ? requestedTime : 60)
   const [p, progress] = useState<Progress>()
   const [now, tick] = useState(Date.now)
+  const [outlineData, saveOutlines] = useState<Outlines>()
+  const [show, visible] = useState(false)
+  const [waiting, wait] = useState('')
+  async function toggleOutlines() {
+    if (outlineData) return visible(!show)
+    wait('Loading…')
+    try {
+      const r = await fetch('/api/outlines')
+      if (!r.ok) throw Error()
+      saveOutlines(await r.json())
+      visible(true)
+      wait('')
+    } catch {
+      wait('Outlines unavailable. Try again.')
+    }
+  }
   const [inspect, view] = useState<number>()
   const active = p && !p.finished
   const run = useRef<Session | null>(null)
@@ -334,6 +451,8 @@ function Mission() {
   const reviews = tiles.filter((t) => t.vote).length
   const models = tiles.filter((t) => t.score !== undefined).length
   const seeds = s?.seeds ?? []
+  const blinded = Boolean(active && p.mode === 'review')
+  const outlines = show && !blinded ? outlineData : undefined
   const start = () => {
     if (active || document.hidden || (reviewOnly && mode === 'compute')) return
     tick(Date.now())
@@ -354,7 +473,15 @@ function Mission() {
         </span>
       </div>
       <div className="layout">
-        <MapView s={s} inspect={view} focus={p?.task?.tile} />
+        <MapView
+          s={s}
+          inspect={view}
+          focus={p?.task?.tile}
+          outlines={outlines}
+          toggleOutlines={toggleOutlines}
+          waiting={waiting}
+          blinded={blinded}
+        />
         <section className="panel" ref={panel}>
           {!p ? (
             <>
@@ -397,7 +524,7 @@ function Mission() {
               </div>
               <div className="consent">
                 {mode === 'compute'
-                  ? 'Loads ~16 MB of software. Sends model scores to this mission. May increase power use.'
+                  ? 'Loads ~16 MB of software. Sends roof masks, features and scores to this mission. May increase power use.'
                   : 'Sends your choices to this mission for curator review.'}{' '}
                 Stops if hidden. Budget covers session assets, excluding network overhead.
               </div>
@@ -510,11 +637,41 @@ function Mission() {
           <span>Confirmed</span>
         </div>
         {!!s?.quarantined && <p>{s.quarantined} mismatched result(s) quarantined.</p>}
-        {!!seeds.length && (
+        {models === 48 && !blinded && (
+          <div className="proposals">
+            <div>
+              <strong>Roof candidates</strong>
+              <p>
+                Both surveys and unmatched 2025 regions. Shadows, missing detections and image shifts can
+                all look like change. These outlines have no curator approval.
+              </p>
+            </div>
+            <a className="text" download="hive-unverified-roofs.geojson" href="/api/candidates">
+              <Download size={16} />
+              Unverified GeoJSON
+            </a>
+          </div>
+        )}
+        {models === 48 && !!s?.reviewOrder.length && !blinded && (
+          <div className="proposals">
+            <div>
+              <strong>Most uncertain cells</strong>
+              <p>
+                Inspect the top 2025 uncertainty scores. Higher scores mean more ambiguous roof pixels.
+              </p>
+            </div>
+            {s.reviewOrder.slice(0, 3).map((i) => (
+              <button className="text" key={i} onClick={() => view(i)}>
+                {label(i)} · {tiles[i].uncertainty}/100
+              </button>
+            ))}
+          </div>
+        )}
+        {!!s?.related.length && !blinded && (
           <p>
-            Next in review · Appearance similarity to a confirmed change and model scores influence
-            priority. Every fifth assignment samples the remaining queue.
-            {s?.reviewOrder.slice(0, 3).map((i) => (
+            Explore 2025 cells that look similar to a confirmed change. This comparison leaves the queue
+            order unchanged.
+            {s?.related.slice(0, 3).map((i) => (
               <button key={i} className="text" onClick={() => view(i)}>
                 {label(i)} · {tiles[i].similarity}% similar
               </button>
@@ -525,9 +682,10 @@ function Mission() {
           <summary>How this survey works</summary>
           <p>
             Each of the 48 cells covers 60 × 60 metres. A browser compares both dates in 64 small patches
-            per cell. The numerical check only tests consistency. A curator inspects volunteer reports
-            before any changed area can be exported. Exported cells mark places to investigate, not
-            precise building outlines.
+            per cell. A second model estimates roof cover. Review starts with the most uncertain 2025
+            results and samples the remaining queue at random when the completed count ends in 4 or 9.
+            Curators approve reported changes before they appear in Confirmed areas. Model outlines stay
+            in a separate file.
           </p>
           <p>
             This retrospective pilot makes no changes to public maps. It stores session receipts and
@@ -537,7 +695,9 @@ function Mission() {
         </details>
       </section>
       <Credits />
-      {inspect !== undefined && s && <Detail t={s.tiles[inspect]} close={() => view(undefined)} />}
+      {inspect !== undefined && s && (
+        <Detail outlines={outlines} t={s.tiles[inspect]} close={() => view(undefined)} />
+      )}
     </>
   )
 }
@@ -550,7 +710,7 @@ function OtherSite() {
       <p>
         {host
           ? 'Have a minute between classes? Compare aerial photos of Christchurch, or let your browser find changes. Ask the guide to check available tasks before you decide.'
-          : 'A small logistic model looks for visual differences in two surveys. Its inputs include colour, texture and differences across years. A matching CPU result verifies the computation only. No roof accuracy benchmark has been established.'}
+          : 'A compact U-Net segments roofs. A separate model flags visual differences. On two held-out 2020–21 blocks, roof pixels reached 81.5% precision, 66.2% recall and 57.5% intersection over union against LINZ building outlines. Individual buildings can merge or split. Accuracy of changes between 2015–16 and 2025 remains unmeasured.'}
       </p>
       <a href={links.mission} className="button">
         Open Christchurch mission <ArrowUpRight size={18} />

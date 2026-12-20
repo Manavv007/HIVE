@@ -51,6 +51,28 @@ test('two real workers complete distinct tasks with reproducible CPU results', a
     expect(new Set([...claims[0], ...claims[1]]).size).toBe(48)
     const s = await pages[0].evaluate(async () => await (await fetch('/api/state')).json())
     expect(s.quarantined).toBe(0)
+    const page = pages[0]
+    await page.getByText('Show roof outlines').click()
+    await expect(page.locator('.scene .outlines')).toHaveCount(3)
+    await page.getByLabel('View B3', { exact: true }).click()
+    await expect(page.getByText('Predicted roof cover')).toBeVisible()
+    await expect(page.locator('dialog .outlines')).toHaveCount(3)
+    await page.keyboard.press('Escape')
+    const candidates = await page.evaluate(async () => await (await fetch('/api/candidates')).json())
+    expect(candidates.features.every((f) => f.properties.status === 'unverified')).toBe(true)
+    expect(new Set(candidates.features.map((f) => f.properties.kind))).toEqual(
+      new Set(['before', 'after', 'unmatched']),
+    )
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await page.reload()
+    await page.getByText('Show roof outlines').click()
+    await expect(page.locator('.scene .outlines')).toHaveCount(3)
+    await page.getByText('Start reviewing').click()
+    await expect(page.getByText('Unsure')).toBeVisible()
+    await expect(page.locator('.outlines')).toHaveCount(0)
+    await page.getByText('Stop session').click()
+    await expect(page.locator('.scene .outlines')).toHaveCount(3)
     expect(s.tiles.filter((t) => t.score != null)).toHaveLength(48)
   } finally {
     await Promise.all(pages.map((p) => p.close()))

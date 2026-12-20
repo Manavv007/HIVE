@@ -1,3 +1,4 @@
+import { boundaries, describe, matches, similarity, valid } from './roofs.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import ref from './reference.json' with { type: 'json' }
@@ -9,7 +10,6 @@ export const modes = ['review', 'compute']
 const ids = ref.map((_, i) => i)
 const average = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length
 const risk = (xs) => average(xs.toSorted((a, b) => b - a).slice(0, 8)) / 255
-const similarity = (a, b) => Math.max(0, 1 - Math.hypot(...a.map((v, i) => v - b[i])) / 160)
 export class Queue {
   constructor(file = ':memory:', clock = Date.now) {
     this.now = clock
@@ -22,6 +22,15 @@ export class Queue {
    CREATE UNIQUE INDEX IF NOT EXISTS final ON receipts(mode,tile) WHERE status='recorded';
    CREATE TABLE IF NOT EXISTS decisions (seq INTEGER PRIMARY KEY,id TEXT,verdict TEXT,created INTEGER);
   `)
+    const previous = this.one(
+      "SELECT payload FROM receipts WHERE mode='compute' AND status='recorded' LIMIT 1",
+    )
+    if (previous && !valid(JSON.parse(previous.payload))) {
+      this.db.close()
+      throw Error(
+        'Legacy compute receipts. Choose a fresh HIVE_DB and keep the original for the earlier pilot.',
+      )
+    }
   }
   all(sql, ...args) {
     return this.db.prepare(sql).all(...args)
@@ -74,12 +83,15 @@ export class Queue {
     const decisions = new Map(
       this.all('SELECT * FROM decisions ORDER BY seq').map((d) => [d.id, d.verdict]),
     )
+    const outputs = new Map()
     const tiles = ids.map((tile) => ({ tile }))
     for (const r of done) {
       const t = tiles[r.tile],
         p = JSON.parse(r.payload)
-      if (r.mode === 'compute') t.score = Math.round(100 * risk(p))
-      else {
+      if (r.mode === 'compute') {
+        outputs.set(r.tile, p)
+        Object.assign(t, describe(p), { score: Math.round(100 * risk(p.scores)) })
+      } else {
         t.vote = p
         t.verdict = decisions.get(r.id) ?? 'pending'
         t.reviewId = r.id
@@ -89,15 +101,23 @@ export class Queue {
     const ranked = tiles.filter(
       (t) => t.vote === undefined && !active.some((a) => a.mode === 'review' && a.tile === t.tile),
     )
+    const anchors = seeds.filter((t) => outputs.has(t.tile))
     for (const t of ranked) {
-      const sim = Math.max(
-        0,
-        ...seeds.map((s) => similarity(ref[t.tile].features, ref[s.tile].features)),
-      )
-      t.similarity = seeds.length ? Math.round(100 * sim) : null
-      t.priority = (t.score ?? 0) * 0.55 + sim * 45
+      if (outputs.has(t.tile) && anchors.length)
+        t.similarity =
+          Math.round(
+            1000 * Math.max(...anchors.map((a) => similarity(outputs.get(t.tile), outputs.get(a.tile)))),
+          ) / 10
     }
-    ranked.sort((a, b) => b.priority - a.priority || a.tile - b.tile)
+    const related = ranked
+      .filter((t) => t.similarity !== undefined)
+      .sort((a, b) => b.similarity - a.similarity)
+      .map((t) => t.tile)
+    ranked.sort(
+      (a, b) =>
+        (outputs.get(b.tile)?.after.uncertainty ?? -1) -
+          (outputs.get(a.tile)?.after.uncertainty ?? -1) || a.tile - b.tile,
+    )
     const unused = tiles.filter(
       (t) => t.score === undefined && !active.some((a) => a.tile === t.tile && a.mode === 'compute'),
     )
@@ -105,6 +125,7 @@ export class Queue {
       tiles,
       active,
       open: { review: ranked.length, compute: unused.length },
+      related,
       reviewOrder: ranked.map((t) => t.tile),
       computeOrder: unused.map((t) => t.tile),
       seeds: seeds.map((t) => t.tile),
@@ -151,14 +172,8 @@ export class Queue {
       demand(l && l.expires > this.now(), 'Task expired or revoked', 409)
       let status = 'recorded'
       if (l.mode === 'compute') {
-        demand(
-          Array.isArray(value) &&
-            value.length === 64 &&
-            value.every((n) => Number.isInteger(n) && n >= 0 && n <= 255),
-          'Malformed scores',
-        )
-        const errors = value.map((n, i) => Math.abs(n - ref[tile].scores[i]))
-        if (Math.max(...errors) > 10 || average(errors) > 2) status = 'quarantined'
+        demand(valid(value), 'Malformed or outdated model result')
+        if (!matches(value, tile)) status = 'quarantined'
       } else {
         demand(['change', 'same', 'unsure', 'skip'].includes(value), 'Invalid review')
         if (value === 'skip') status = 'skipped'
@@ -187,6 +202,16 @@ export class Queue {
     demand(r && JSON.parse(r.payload) !== 'unsure', 'No conclusive review', 409)
     this.run('INSERT INTO decisions(id,verdict,created) VALUES (?,?,?)', id, verdict, this.now())
     return { id, verdict }
+  }
+  roofs() {
+    if (!this.geometry) {
+      const rows = this.all(
+        "SELECT tile,payload FROM receipts WHERE mode='compute' AND status='recorded' ORDER BY tile",
+      )
+      demand(rows.length === ids.length, 'Complete all 48 model checks first', 409)
+      this.geometry = boundaries(rows.map((r) => ({ tile: r.tile, value: JSON.parse(r.payload) })))
+    }
+    return this.geometry
   }
   export() {
     return {

@@ -726,3 +726,80 @@ figcaption {
     transition: none !important;
   }
 }
+.crop {
+  position: relative;
+  overflow: hidden;
+}
+.outlines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: #aaff6420;
+  stroke: #caff82;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.outlines.added {
+  fill: #ffb33a78;
+  stroke: #ffbf53;
+}
+.crop .outlines {
+  stroke-width: 0.85;
+}
+.layerbar,
+.proposals {
+  padding: 9px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.layerbar span {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 6px;
+}
+.layerbar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #caff82;
+  border: 1px solid #678541;
+}
+.layerbar i + i {
+  margin-left: 6px;
+  background: #ffbf53;
+  border-color: #ad7323;
+}
+.proposals {
+  padding: 18px 0 0;
+  margin-top: 18px;
+  font-size: 15px;
+}
+.proposals > div {
+  flex: 1 1 400px;
+}
+.proposals p {
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.arearead {
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px;
+  font-size: 14px;
+}
+.arearead span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

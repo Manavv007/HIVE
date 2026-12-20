@@ -18,14 +18,17 @@ The checked-in app assets work without Python. To rebuild from source, use a cle
 ```sh
 python -m pip install -r geo/requirements.txt
 python geo/prepare.py
+python geo/roof/infer.py
 ```
 
 The script checks EPSG:2193 and matching extents, resamples 7.5 cm pixels to 46.875 cm, combines sheets BX24_500_025025 and BX24_500_025026 and creates a 480 × 360 m north-up mosaic. The 8 × 6 grid covers 48 areas of 60 m square each. Projection to GeoJSON uses longitude first. Numerical results and binary hashes can vary with the installed GDAL, WebP and numerical libraries. Regenerate both the reference file and assets together. Start a fresh database if changing data or model.
 
-## What the model does
+## Baseline change model
 
 A class-balanced logistic regression uses 18 RGB features from paired 16 × 16 pixel patches. Inputs are average absolute change, absolute change of averages, both survey averages and both variances. Training uses eight approximate hand-marked rectangles on separate adjacent sheets ending in 024 and 027. All unmarked training patches are treated as negatives, which introduces label noise. This deliberately small model is a pipeline baseline. It has no independent roof labels, calibrated probabilities or measured generalization result. Differences in season, camera angle, image alignment and vegetation can dominate.
 
-The ONNX graph computes 64 change scores for each 128 × 128 cell. The displayed priority score averages the top eight patch scores and scales to 100. Browser results are compared against a Python ONNX Runtime CPU run on the same published images, allowing mean absolute error up to 2 and maximum 10 on a byte scale. A mismatch quarantines the result. Reference values in this public repository can be copied. This is a numerical consistency check and offers no proof of work or mapping truth.
+The ONNX graph computes 64 change scores for each 128 × 128 cell. The displayed change score averages the top eight patch scores and scales to 100. Browser results are compared against a Python ONNX Runtime CPU run on the same published images, allowing mean absolute error up to 2 and maximum 10 on a byte scale. A mismatch quarantines the result. Reference values in this public repository can be copied. This is a numerical consistency check and offers no proof of work or mapping truth.
 
-Review candidates use 55% change score and 45% similarity to the closest curator-confirmed change, with zero for missing signals. Similarity uses a clipped Euclidean distance over 12 coarse image features. Every fifth review assignment at a given completed count samples randomly. This heuristic is unvalidated. Decisions are reversible, and a review area is exported only after a curator confirms a volunteer change report. Areas are never labelled as building footprints. No changes are sent to OpenStreetMap.
+## Roof segmentation and review
+
+The [roof model report](roof/README.md) covers the separate training imagery and outline rights, spatial split, offline challengers and browser parity tests. The live queue uses 2025 roof uncertainty. Confirmed changes with a computed embedding show similar cells in a separate list. The export of approved cells remains separate from the unverified candidate geometry. No changes are sent to OpenStreetMap.

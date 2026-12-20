@@ -1,3 +1,13 @@
+import { expected, boundaries } from '../server/roofs.mjs'
+const result = (tile) => ({ version: 'roof-v1', scores: ref[tile].scores, ...expected[tile] })
+function compute(q, n = 48) {
+  const id = join(q, 'compute')
+  for (let i = 0; i < n; i++) {
+    const task = q.lease(id)
+    assert.equal(q.submit(id, { ...task, value: result(task.tile) }).status, 'recorded')
+  }
+  q.stop(id)
+}
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Queue } from '../server/queue.mjs'
@@ -39,7 +49,7 @@ test('lost compute client, reissue, stale return and valid CPU reference', () =>
   const retry = q.lease(b)
   assert.equal(task.tile, retry.tile)
   assert.notEqual(task.id, retry.id)
-  const value = ref[task.tile].scores
+  const value = result(task.tile)
   assert.throws(() => q.submit(a, { ...task, value }), /expired/)
   assert.equal(q.submit(b, { ...retry, value }).status, 'recorded')
   assert.equal(q.state().open.compute, 47)
@@ -49,25 +59,32 @@ test('invalid shapes rejected, plausible garbage quarantined, tile recoverable',
     id = join(q, 'compute'),
     task = q.lease(id)
   assert.throws(() => q.submit(id, { ...task, value: [1] }), /Malformed/)
-  assert.equal(q.submit(id, { ...task, value: Array(64).fill(255) }).status, 'quarantined')
+  assert.equal(
+    q.submit(id, { ...task, value: { ...result(task.tile), scores: Array(64).fill(255) } }).status,
+    'quarantined',
+  )
   assert.equal(q.state().open.compute, 48)
   assert.equal(q.state().quarantined, 1)
   assert.throws(() => q.lease(id), /expired/)
 })
-test('blind reports never export, decisions change priority and are reversible', () => {
+test('blind reports never export, decisions enable related cells and are reversible', () => {
   const q = new Queue(),
     id = join(q)
+  compute(q)
   const t = q.lease(id)
   q.submit(id, { ...t, value: 'change' })
+  assert.deepEqual(q.state().related, [])
   const order = q.state().reviewOrder
   assert.equal(q.export().features.length, 0)
   q.decide({ id: t.id, verdict: 'confirmed' })
-  assert.notDeepEqual(order, q.state().reviewOrder)
+  assert.deepEqual(order, q.state().reviewOrder)
+  assert.equal(q.state().related.length, 47)
   assert.deepEqual(q.state().seeds, [t.tile])
   const points = q.export().features[0].geometry.coordinates[0]
   assert.deepEqual(points[0], points[4])
   assert.ok(points.every(([lng, lat]) => lng > 172 && lng < 173 && lat < -43 && lat > -44))
   q.decide({ id: t.id, verdict: 'pending' })
+  assert.deepEqual(q.state().related, [])
   assert.deepEqual(order, q.state().reviewOrder)
   assert.equal(q.export().features.length, 0)
 })
@@ -79,4 +96,66 @@ test('skip releases work, unsure cannot seed a ranking', () => {
   const t = q.lease(id)
   q.submit(id, { ...t, value: 'unsure' })
   assert.throws(() => q.decide({ id: t.id, verdict: 'confirmed' }), /conclusive/)
+})
+
+test('version, mask length, embeddings and independent mask checks', () => {
+  const q = new Queue(),
+    id = join(q, 'compute'),
+    task = q.lease(id)
+  const v = result(task.tile)
+  for (const bad of [
+    v.scores,
+    { ...v, version: 'v0' },
+    { ...v, after: { ...v.after, mask: 'AA==' } },
+    { ...v, before: { ...v.before, embedding: [0] } },
+  ])
+    assert.throws(() => q.submit(id, { ...task, value: bad }), /Malformed/)
+  const altered = { ...v, after: { ...v.after, mask: Buffer.alloc(2048, 255).toString('base64') } }
+  assert.equal(q.submit(id, { ...task, value: altered }).status, 'quarantined')
+  assert.throws(() => q.roofs(), /Complete/)
+})
+test('stitch only after all cells verify, keep proposals separate and order by uncertainty', () => {
+  const q = new Queue()
+  compute(q, 47)
+  assert.throws(() => q.roofs(), /Complete/)
+  compute(q, 1)
+  const s = q.state()
+  const order = s.reviewOrder.map((i) => s.tiles[i].uncertainty)
+  assert.deepEqual(
+    order,
+    order.toSorted((a, b) => b - a),
+  )
+  const { paths, geojson } = q.roofs()
+  for (const k of ['before', 'after', 'unmatched']) assert.ok(paths[k].length > 0)
+  assert.ok(geojson.features.length > 0)
+  for (const f of geojson.features) {
+    assert.equal(f.properties.status, 'unverified')
+    assert.ok(f.properties.area_m2 >= 10)
+    for (const ring of f.geometry.coordinates) {
+      assert.deepEqual(ring[0], ring.at(-1))
+      assert.ok(ring.every(([x, y]) => x > 172 && x < 173 && y < -43 && y > -44))
+    }
+  }
+  assert.equal(q.export().features.length, 0)
+  assert.ok(!JSON.stringify(s).includes('"mask"'))
+})
+
+test('a roof spanning a cell seam stays whole and small shifts are ignored', () => {
+  const rows = [0, 1].map((tile) => {
+    const pack = (shift) => {
+      const mask = Buffer.alloc(2048)
+      for (let y = 60; y < 76; y++)
+        for (let x = 118 + shift; x < 138 + shift; x++) {
+          if (Math.floor(x / 128) !== tile) continue
+          const i = y * 128 + (x % 128)
+          mask[i >> 3] |= 1 << (i % 8)
+        }
+      return { mask: mask.toString('base64') }
+    }
+    return { tile, value: { before: pack(0), after: pack(3) } }
+  })
+  const { paths } = boundaries(rows)
+  assert.equal(paths.before.length, 1)
+  assert.equal(paths.after.length, 1)
+  assert.equal(paths.unmatched.length, 0)
 })

@@ -41,33 +41,73 @@ async function prepare() {
   const net = await ort.InferenceSession.create(new Uint8Array(await verified('change.onnx')), {
     executionProviders: ['wasm'],
   })
+  const roof = await ort.InferenceSession.create(new Uint8Array(await verified('roof.onnx')), {
+    executionProviders: ['wasm'],
+  })
   const layers = await Promise.all(
     (['before.webp', 'after.webp'] as const).map(async (name) => {
       const image = await createImageBitmap(new Blob([await verified(name)]))
       const ctx = new OffscreenCanvas(1024, 768).getContext('2d', { willReadFrequently: true })!
       ctx.drawImage(image, 0, 0)
       image.close()
-      return ctx
+      return ctx.getImageData(0, 0, 1024, 768).data
     }),
   )
-  return { net, layers }
+  return { net, layers, roof }
 }
 const ready = prepare()
 ready
   .then(() => postMessage({ ready: true }))
   .catch(() => postMessage({ error: 'Local model failed to load. Try review mode.' }))
+function crop(rgba: Uint8ClampedArray, tile: number, halo: number) {
+  const size = 128 + halo * 2
+  const data = new Float32Array(3 * size * size)
+  for (let r = 0; r < size; r++) {
+    const y = Math.min(767, Math.max(0, Math.floor(tile / 8) * 128 + r - halo))
+    for (let col = 0; col < size; col++) {
+      const x = Math.min(1023, Math.max(0, (tile % 8) * 128 + col - halo))
+      for (let c = 0; c < 3; c++)
+        data[c * size * size + r * size + col] = rgba[(y * 1024 + x) * 4 + c] / 255
+    }
+  }
+  return new ort.Tensor('float32', data, [1, 3, size, size])
+}
+
+async function segment(roof: ort.InferenceSession, rgb: ort.Tensor) {
+  const { probability, embedding } = await roof.run({ rgb })
+  const p = probability.data as Float32Array,
+    f = embedding.data as Float32Array
+  if (p.length !== 16384 || f.length !== 24 || !p.every(Number.isFinite) || !f.every(Number.isFinite))
+    throw Error('Invalid output')
+  const mask = new Uint8Array(2048)
+  let sum = 0
+  for (let i = 0; i < p.length; i++) {
+    if (p[i] >= 0.5) mask[i >> 3] |= 1 << (i % 8)
+    sum += 4 * p[i] * (1 - p[i])
+  }
+  const norm = Math.max(1e-8, Math.hypot(...f))
+  const result = {
+    mask: btoa(String.fromCharCode(...mask)),
+    uncertainty: Math.round((sum * 255) / p.length),
+    embedding: Array.from(f, (x) => Math.round((255 * x) / norm)),
+  }
+  rgb.dispose()
+  probability.dispose()
+  embedding.dispose()
+  return result
+}
 self.onmessage = async ({ data: tile }) => {
   try {
-    const { net, layers } = await ready
-    const [before, after] = layers.map((ctx) => {
-      const rgba = ctx.getImageData((tile % 8) * 128, Math.floor(tile / 8) * 128, 128, 128).data
-      const x = new Float32Array(3 * 16384)
-      for (let c = 0; c < 3; c++)
-        for (let i = 0; i < 16384; i++) x[c * 16384 + i] = rgba[4 * i + c] / 255
-      return new ort.Tensor('float32', x, [1, 3, 128, 128])
-    })
+    const { net, layers, roof } = await ready
+    const [before, after] = layers.map((layer) => crop(layer, tile, 0))
     const { scores } = await net.run({ before, after })
-    postMessage({ tile, scores: Array.from(scores.data as Float32Array, (x) => Math.round(x * 255)) })
+    const value = {
+      version: 'roof-v1',
+      scores: Array.from(scores.data as Float32Array, (x) => Math.round(x * 255)),
+      before: await segment(roof, crop(layers[0], tile, 16)),
+      after: await segment(roof, crop(layers[1], tile, 16)),
+    }
+    postMessage({ tile, value })
     before.dispose()
     after.dispose()
     scores.dispose()

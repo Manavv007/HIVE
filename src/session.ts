@@ -1,9 +1,13 @@
 export type Mode = 'review' | 'compute'
+type Mask = { mask: string; embedding: number[]; uncertainty: number }
+type ModelResult = { version: 'roof-v1'; scores: number[]; before: Mask; after: Mask }
 export type Vote = 'same' | 'change' | 'unsure' | 'skip'
 export type Task = { id: string; tile: number; expires: number }
 export type Tile = {
   tile: number
   score?: number
+  roofArea?: [number, number]
+  uncertainty?: number
   vote?: Vote
   reviewId?: string
   verdict?: string
@@ -15,6 +19,7 @@ export type Snapshot = {
   seeds: number[]
   open: Record<Mode, number>
   quarantined: number
+  related: number[]
   reviewOrder: number[]
 }
 export async function post(path: string, body: object, key?: string, signal?: AbortSignal) {
@@ -96,7 +101,7 @@ export class Session {
         if (!this.live()) return
         if (data.error) return this.stop(data.error)
         if (data.ready) return this.take()
-        if (this.state.task?.tile === data.tile) void this.submit(data.scores)
+        if (this.state.task?.tile === data.tile) void this.submit(data.value)
       }
     } catch (e) {
       this.stop((e as Error).message)
@@ -118,7 +123,7 @@ export class Session {
       this.stop((e as Error).message)
     }
   }
-  async submit(value: Vote | number[]) {
+  async submit(value: Vote | ModelResult) {
     const task = this.state.task
     if (!task || !this.live() || this.state.busy) return
     this.send({ busy: true, message: 'Checking result…' })

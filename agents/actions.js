@@ -37,9 +37,18 @@ export function registerActions(registry) {
       if (role === 'evidence')
         return {
           source: 'LINZ Christchurch CC BY 4.0 imagery 2015–16 and 2025',
-          model: '18-feature logistic change detector',
+          model: 'HIVE roof-v1 compact U-Net and change-v1 logistic change detector',
+          benchmark: {
+            target: 'roof pixels',
+            survey: '2020–21 Christchurch',
+            source: 'LINZ NZ Building Outlines, Crown copyright, CC BY 4.0',
+            blocks: 2,
+            precision: 0.81483,
+            recall: 0.66204,
+            iou: 0.57546,
+          },
           limit:
-            'Server checks scores against CPU inference, not roof truth. No accuracy estimate or live emergency use.',
+            'Numerical agreement alone cannot establish roof accuracy. Historical change accuracy remains unmeasured. Research only.',
         }
       const response = await fetch('/api/state')
       if (!response.ok) throw Error('Queue unavailable')
