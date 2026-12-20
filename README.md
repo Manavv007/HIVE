@@ -32,9 +32,9 @@ Open [Mission control](http://localhost:4173/). This command builds once and sta
 
 ### Rehearse the full workflow
 
-1. On the mission site, choose **Share compute** and a time limit. The first run loads about 15 MB of WASM and uses one CPU worker. The pilot is intentionally small. Work stops early when all tasks are taken. For parallel operation open two separate browser windows and start them together.
+1. On the mission site, choose **Share compute** and a time limit. The first run loads about 15 MB of WASM and uses one CPU worker. The worker verifies its cached runtime before reuse. It checks CPU speed with a synthetic input before claiming any work. If setup stalls or the probe is too slow, select **Choose image review** and explicitly start a new review. The session summary lists setup time and measured worker transfers when available. The pilot is intentionally small. Work stops early when all tasks are taken. For parallel operation open two separate browser windows and start them together.
 2. Once all 48 checks are recorded, choose **Show roof outlines** below the map. Drag the divider and inspect a cell. **Unverified GeoJSON** downloads three layers of proposals. Unmatched regions overlap 2025 proposals and can be false positives.
-3. Return to **Review images**. Compare roof shapes and ignore trees, shadows and traffic. Record a change only if you see evidence for it. Use **Unsure** when appropriate. Hiding the tab stops participation. A connection loss can leave the last receipt uncertain.
+3. Return to **Review images**. Compare roof shapes and ignore trees, shadows and traffic. Record a change only if you see evidence for it. Use **Unsure** when appropriate. Hiding the tab stops participation. Individual reviews have a maximum 60-second claim even in a three-minute session. A connection loss can leave the last receipt uncertain.
 4. Open **Inspect grid** or select a cell in the progress strip. Volunteers only submit provisional reports. To adjudicate them, set a private `CURATOR_KEY` in the server process environment before starting the server. If unset, decisions are disabled. Never commit the value or use a Vite client variable.
 5. In a reviewed cell, expand **Curator decision**. Confirm, reject or return it to pending. A confirmed change with a model result reveals similar unchecked cells. The main queue prioritizes 2025 roof uncertainty with occasional random audits. **Confirmed areas** downloads a GeoJSON FeatureCollection for inspection in QGIS. An empty collection means no approved changes.
 6. Local state persists in `.local/pilot-v2.sqlite`. Version 1 files stay untouched. Use a fresh database if overriding the default. To rehearse without touching saved results, start a new process with `HIVE_DB=:memory:` or choose a different SQLite filename. In PowerShell, use `$env:HIVE_DB=':memory:'` before `npm start`. An in-memory run ends with the process.
@@ -76,7 +76,7 @@ For an installed Chrome-compatible binary set `CHROME_PATH` for Playwright and t
 node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only
 ```
 
-See [test results and limitations](docs/verification.md), [raw timings](docs/roof-benchmark.jsonl) and [data provenance, model details and reproduction](geo/README.md).
+See [test results and limitations](docs/verification.md), [raw timings](docs/session-benchmark.jsonl) and [data provenance, model details and reproduction](geo/README.md).
 
 ### Scope and next release gates
 

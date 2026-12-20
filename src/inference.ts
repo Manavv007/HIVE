@@ -5,6 +5,11 @@ import pack from '../public/data/pack.json'
 ort.env.wasm.numThreads = 1
 ort.env.wasm.proxy = false
 
+const runtime = {
+  bytes: 14848852,
+  sha256: '4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d',
+}
+const started = performance.now()
 // Reject oversized and truncated assets before handing them to the runtime.
 async function readBounded(res: Response, limit: number) {
   if (!res.ok || !res.body || Number(res.headers.get('content-length')) > limit)
@@ -24,19 +29,39 @@ async function readBounded(res: Response, limit: number) {
   }
   return new Blob(parts).arrayBuffer()
 }
-async function verified(name: keyof typeof pack) {
-  const res = await fetch('/data/' + name)
-  const raw = await readBounded(res, pack[name].bytes)
+async function verified(name: keyof typeof pack | 'wasm', cached?: Response) {
+  const spec = name === 'wasm' ? runtime : pack[name]
+  const res = cached ?? (await fetch(name === 'wasm' ? wasm : '/data/' + name))
+  const raw = await readBounded(res, spec.bytes)
   const hex = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)), (n) =>
     n.toString(16).padStart(2, '0'),
   ).join('')
-  if (hex !== pack[name].sha256 || raw.byteLength !== pack[name].bytes)
-    throw Error('Survey integrity check failed')
+  if (hex !== spec.sha256 || raw.byteLength !== spec.bytes) throw Error('Survey integrity check failed')
   return raw
 }
+async function loadRuntime() {
+  // One public binary, no images, identities, receipts or model outputs.
+  let cache: Cache | undefined
+  const key = new URL('/hive-cache/cpu-runtime', self.location.href).href
+  try {
+    cache = await caches.open('hive-cpu')
+    const hit = await cache.match(key)
+    if (hit) {
+      try {
+        return { binary: await verified('wasm', hit), reused: true }
+      } catch {
+        await cache.delete(key)
+      }
+    }
+  } catch {
+    cache = undefined
+  }
+  const binary = await verified('wasm')
+  if (cache) await cache.put(key, new Response(binary.slice(0))).catch(() => {})
+  return { binary, reused: false }
+}
 async function prepare() {
-  const res = await fetch(wasm)
-  const binary = await readBounded(res, 24_000_000)
+  const { binary, reused } = await loadRuntime()
   ort.env.wasm.wasmBinary = binary
   const net = await ort.InferenceSession.create(new Uint8Array(await verified('change.onnx')), {
     executionProviders: ['wasm'],
@@ -53,11 +78,34 @@ async function prepare() {
       return ctx.getImageData(0, 0, 1024, 768).data
     }),
   )
-  return { net, layers, roof }
+  // Warm the CPU backend without inspecting a volunteer task or holding a lease.
+  const t = performance.now()
+  await segment(
+    roof,
+    new ort.Tensor('float32', new Float32Array(3 * 160 * 160).fill(0.42), [1, 3, 160, 160]),
+  )
+  const probeMs = Math.ceil(performance.now() - t)
+  const sources = new Set(
+    [wasm, ...Object.keys(pack).map((n) => '/data/' + n)].map(
+      (x) => new URL(x, self.location.href).href,
+    ),
+  )
+  if (reused) sources.delete(new URL(wasm, self.location.href).href)
+  const resources = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(
+    (x) => sources.has(x.name),
+  )
+  const bytes =
+    resources.length === sources.size ? resources.reduce((s, r) => s + r.transferSize, 0) : null
+  return {
+    net,
+    layers,
+    roof,
+    stats: { probeMs, bytes, reused, setupMs: Math.round(performance.now() - started) },
+  }
 }
 const ready = prepare()
 ready
-  .then(() => postMessage({ ready: true }))
+  .then(({ stats }) => postMessage({ ready: true, stats }))
   .catch(() => postMessage({ error: 'Local model failed to load. Try review mode.' }))
 function crop(rgba: Uint8ClampedArray, tile: number, halo: number) {
   const size = 128 + halo * 2

@@ -48,8 +48,17 @@ async function trial(pages) {
       counts.reduce((a, b) => a + b, 0),
       48,
     )
+    const workers = await Promise.all(
+      pages.map((p) =>
+        p.getByTestId('worker-stats').evaluate((el) => ({
+          setupMs: Number(el.dataset.setup),
+          reused: el.dataset.reused === 'true',
+          transferBytes: el.dataset.transfer == null ? null : Number(el.dataset.transfer),
+        })),
+      ),
+    )
     await Promise.all(pages.map((p) => p.goto('about:blank')))
-    return { ms, counts }
+    return { ms, counts, workers }
   } finally {
     if (child.exitCode == null) {
       const exit = once(child, 'exit')

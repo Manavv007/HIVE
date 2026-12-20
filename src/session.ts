@@ -44,6 +44,9 @@ export type Progress = {
   receipt?: string
   finished?: boolean
   busy?: boolean
+  stats?: { reused: boolean; setupMs: number; probeMs: number; bytes: number | null }
+  taskEnds?: number
+  offerReview?: boolean
 }
 
 export class Session {
@@ -54,6 +57,7 @@ export class Session {
   update: (v: Progress) => void
   timeout?: number
   next?: number
+  watchdog?: number
   constructor(mode: Mode, seconds: number, update: (v: Progress) => void) {
     this.state = { mode, ends: Date.now() + seconds * 1000, count: 0, message: 'Opening session…' }
     this.update = update
@@ -73,18 +77,24 @@ export class Session {
     this.state = { ...this.state, ...p }
     this.update(this.state)
   }
-  stop(message = 'Session stopped') {
+  private guard(ms: number, message: string) {
+    clearTimeout(this.watchdog)
+    this.watchdog = window.setTimeout(() => this.stop(message, this.state.mode === 'compute'), ms)
+  }
+  stop(message = 'Session stopped', offerReview = false) {
     if (this.abort.signal.aborted) return
     this.abort.abort()
     this.worker?.terminate()
     clearTimeout(this.timeout)
     clearTimeout(this.next)
+    clearTimeout(this.watchdog)
     if (this.token) void post('stop', {}, this.token).catch(() => {})
-    this.send({ finished: true, task: undefined, message })
+    this.send({ finished: true, task: undefined, message, offerReview })
   }
   private async start(seconds: number) {
     try {
       const mode = this.state.mode
+      this.guard(10000, 'Could not open a session in time.')
       const s = await post(
         'session',
         { mode, seconds, mb: mode === 'review' ? 5 : 50 },
@@ -94,33 +104,46 @@ export class Session {
       this.token = s.id
       if (!this.live()) return
       if (mode === 'review') return this.take()
-      this.send({ message: 'Loading ONNX on this device…' })
+      this.guard(15000, 'Model setup took over 15 seconds. No cell was claimed.')
+      this.send({ message: 'Loading models and checking CPU speed…' })
       this.worker = new Worker(new URL('./inference.ts', import.meta.url), { type: 'module' })
-      this.worker.onerror = () => this.stop('Browser compute unavailable. Try review mode.')
+      this.worker.onerror = () => this.stop('Browser compute unavailable. Try review mode.', true)
       this.worker.onmessage = ({ data }) => {
         if (!this.live()) return
-        if (data.error) return this.stop(data.error)
-        if (data.ready) return this.take()
+        if (data.error) return this.stop(data.error, true)
+        if (data.ready) {
+          this.send({ stats: data.stats })
+          if (data.stats.probeMs > 2000)
+            return this.stop('CPU check took over two seconds. No cell was claimed.', true)
+          return this.take()
+        }
         if (this.state.task?.tile === data.tile) void this.submit(data.value)
       }
     } catch (e) {
-      this.stop((e as Error).message)
+      this.stop((e as Error).message, this.state.mode === 'compute')
     }
   }
   private async take() {
     try {
       if (!this.live()) return
+      this.guard(10000, 'Task request timed out.')
+      const requested = performance.now()
       const task = await post('lease', {}, this.token, this.abort.signal)
       if (!this.live()) return
       if (task.empty) return this.stop('No open tasks right now')
+      // Subtract the entire round trip instead of relying on synchronized clocks.
+      const remaining = task.remainingMs - (performance.now() - requested)
+      if (!Number.isFinite(remaining) || remaining <= 0) return this.stop('Task expired before arrival.')
+      this.guard(remaining, 'Task time limit reached. Start again for a fresh cell.')
       this.send({
+        taskEnds: Date.now() + remaining,
         task,
         busy: false,
         message: this.worker ? 'Analysing tile ' + label(task.tile) : 'Compare both years',
       })
       this.worker?.postMessage(task.tile)
     } catch (e) {
-      this.stop((e as Error).message)
+      this.stop((e as Error).message, this.state.mode === 'compute')
     }
   }
   async submit(value: Vote | ModelResult) {
@@ -141,7 +164,9 @@ export class Session {
       if (ack.status === 'quarantined')
         return this.stop('Scores differed from the CPU reference. Result quarantined.')
       if (value === 'skip') return this.stop('Skipped and released')
+      clearTimeout(this.watchdog)
       this.send({
+        taskEnds: undefined,
         receipt: ack.id,
         count: this.state.count + 1,
         task: undefined,

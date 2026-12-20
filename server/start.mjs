@@ -41,7 +41,9 @@ function serve(role, req, res) {
   demand(existsSync(file) && statSync(file).isFile(), 'Not found', 404)
   const type = types[extname(file).slice(1)] || 'application/octet-stream'
   res.setHeader('Content-Type', type)
-  res.setHeader('Cache-Control', 'no-cache')
+  // Vite content-hashes the WASM filename. Revalidate all unversioned URLs.
+  const immutable = /^\/assets\/ort-wasm-[\w-]+-[\w-]{8}\.wasm$/.test(name)
+  res.setHeader('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache')
   if (type === 'application/json' || name.endsWith('.hocon'))
     res.setHeader('Access-Control-Allow-Origin', '*')
   if (type === 'text/html' && !name.startsWith('/bridge/')) res.setHeader('X-Frame-Options', 'DENY')
@@ -120,8 +122,10 @@ for (const [i, role] of pages.entries()) {
         demand(key?.startsWith('Bearer '), 'Session required', 401)
         const sid = key.slice(7)
         if (path === '/api/stop') result = queue.stop(sid)
-        else if (path === '/api/lease') result = queue.lease(sid)
-        else if (path === '/api/result') result = queue.submit(sid, b)
+        else if (path === '/api/lease') {
+          result = queue.lease(sid)
+          if (!result.empty) result.remainingMs = Math.max(0, result.expires - Date.now())
+        } else if (path === '/api/result') result = queue.submit(sid, b)
         else demand(false, 'Unknown API', 404)
       }
       json(result)

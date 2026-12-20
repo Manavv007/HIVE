@@ -524,7 +524,7 @@ function Mission() {
               </div>
               <div className="consent">
                 {mode === 'compute'
-                  ? 'Loads ~16 MB of software. Sends roof masks, features and scores to this mission. May increase power use.'
+                  ? 'Checks CPU speed. Loads ~16 MB and may cache the 15 MB runtime. Sends roof masks, features and scores to this mission. May increase power use.'
                   : 'Sends your choices to this mission for curator review.'}{' '}
                 Stops if hidden. Budget covers session assets, excluding network overhead.
               </div>
@@ -542,8 +542,36 @@ function Mission() {
               <ShieldCheck size={35} />
               <h2>{p.count} recorded</h2>
               <p role="status">{p.message}</p>
+              {p.stats && (
+                <small
+                  data-testid="worker-stats"
+                  data-transfer={p.stats.bytes}
+                  data-setup={p.stats.setupMs}
+                  data-reused={String(p.stats.reused)}
+                >
+                  {p.stats.reused ? 'Reused verified runtime · ' : ''}Setup {p.stats.setupMs} ms · CPU
+                  check {p.stats.probeMs} ms
+                  {p.stats.bytes !== null && (
+                    <>
+                      {' '}
+                      · {(p.stats.bytes / 1e6).toFixed(2)} MB transferred for runtime, models and imagery
+                    </>
+                  )}
+                </small>
+              )}
               {p.receipt && <small>Last receipt · {p.receipt.slice(0, 12)}</small>}
               <p>Accepted work stays on the board. An interrupted upload may have arrived.</p>
+              {p.offerReview && !!s?.open.review && (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    select('review')
+                    progress(undefined)
+                  }}
+                >
+                  Choose image review
+                </button>
+              )}
               <button className="primary" onClick={() => progress(undefined)}>
                 Back to mission <ArrowRight size={18} />
               </button>
@@ -565,6 +593,9 @@ function Mission() {
               {p.task && <Pair tile={p.task.tile} />}
               {mode === 'review' && p.task ? (
                 <>
+                  {p.taskEnds && p.taskEnds < p.ends - 1000 && (
+                    <small>Cell expires in {Math.max(0, Math.ceil((p.taskEnds - now) / 1000))}s</small>
+                  )}
                   <p>Has a roof appeared, disappeared or changed shape? Ignore trees and shadows.</p>
                   <div className="votes">
                     {(['change', 'same', 'unsure', 'skip'] as const).map((v) => (
