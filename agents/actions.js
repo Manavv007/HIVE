@@ -57,7 +57,7 @@ export function registerActions(registry) {
         }
       const response = await fetch('/api/state')
       if (!response.ok) throw Error('Queue unavailable')
-      const { open, active, contributions } = await response.json()
+      const { open, active, contributions, ranking } = await response.json()
       const coordination = {
         inProgress: active.filter((a) => a.mode === 'compute').length,
         recorded: contributions.workers.reduce((n, w) => n + w.completed, 0),
@@ -66,6 +66,8 @@ export function registerActions(registry) {
       }
       return {
         statusLine: `${open.review} cell${open.review === 1 ? '' : 's'} open for review, ${coordination.recorded} compute check${coordination.recorded === 1 ? '' : 's'} recorded, ${coordination.recovered} check${coordination.recovered === 1 ? '' : 's'} recovered.`,
+        reviewPolicy: ranking.policy,
+        nextReviewIsAudit: ranking.auditNext,
         availableWork: `${open.review} review tasks and ${open.compute} compute tasks are available now.`,
         open,
         coordination,

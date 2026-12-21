@@ -419,8 +419,8 @@ function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?:
         {t.verdict ?? 'pending'}
       </p>
       <p>
-        Higher uncertainty moves a cell up the review queue. Change scores also respond to trees, shadows
-        and road works. Model checks verify numerical consistency only.
+        Uncertainty measures ambiguous roof pixels. Change scores also respond to trees, shadows and road
+        works. Model checks verify numerical consistency only.
       </p>
       {t.computeId && <small>Compute receipt {t.computeId}</small>}
       <Decisions t={t} />
@@ -778,38 +778,74 @@ function Mission() {
             </a>
           </div>
         )}
-        {models === 48 && !!s?.reviewOrder.length && !blinded && (
-          <div className="proposals">
-            <div>
-              <strong>Most uncertain cells</strong>
-              <p>
-                Inspect the top 2025 uncertainty scores. Higher scores mean more ambiguous roof pixels.
-              </p>
+        {models > 0 && !!s?.reviewOrder.length && !blinded && (
+          <section className="priorities" aria-label="Review priorities">
+            <strong>{s.ranking.policy === 'assisted' ? 'Correction follow-up' : 'Roof density'}</strong>
+            <p aria-live="polite">
+              {s.ranking.sources.length
+                ? 'Guided by ' +
+                  s.ranking.sources.map(label).join(', ') +
+                  '. Compare each rank with density alone.'
+                : 'Cells with more predicted roof cover come first.'}{' '}
+              {s.ranking.auditNext
+                ? 'Next assignment is a random audit.'
+                : 'Every fifth assignment is a random audit.'}
+            </p>
+            <div className="picks">
+              {s.reviewOrder.slice(0, 3).map((i, index) => {
+                const p = tiles[i].priority
+                return (
+                  <button key={i} onClick={() => view(i)}>
+                    <strong>
+                      {index + 1} · {label(i)}
+                    </strong>
+                    {!p ? (
+                      'Awaiting compute'
+                    ) : p.source === undefined ? (
+                      <span>{p.density}% roof cover</span>
+                    ) : (
+                      <>
+                        <b>
+                          #{p.baseRank} → #{p.rank} · {p.score}/100
+                        </b>
+                        <span>
+                          {p.similarity}% similar to {label(p.source)} · {tiles[i].uncertainty}%
+                          uncertainty · {p.gap}% gaps
+                        </span>
+                      </>
+                    )}
+                  </button>
+                )
+              })}
             </div>
-            {s.reviewOrder.slice(0, 3).map((i) => (
-              <button className="text" key={i} onClick={() => view(i)}>
-                {label(i)} · {tiles[i].uncertainty}/100
-              </button>
-            ))}
-          </div>
-        )}
-        {!!s?.related.length && !blinded && (
-          <p>
-            Explore 2025 cells that look similar to a confirmed change. This comparison leaves the queue
-            order unchanged.
-            {s?.related.slice(0, 3).map((i) => (
-              <button key={i} className="text" onClick={() => view(i)}>
-                {label(i)} · {tiles[i].similarity}% similar
-              </button>
-            ))}
-          </p>
+            {s.ranking.sources.length === 0 && s.related.length > 0 && (
+              <details>
+                <summary>Similar cells for inspection</summary>
+                <p>
+                  These 2025 images resemble confirmed changes. They do not affect assignments unless a
+                  curator enables follow-up.
+                </p>
+                {s.related.slice(0, 3).map((i) => (
+                  <button className="text" key={i} onClick={() => view(i)}>
+                    {label(i)} · {tiles[i].similarity}% similar
+                  </button>
+                ))}
+              </details>
+            )}
+            {s.ranking.sources.length > 0 && (
+              <small>
+                45% visual similarity · 30% uncertainty · 25% gaps in predicted roofs. Nearby cells may
+                move down for wider coverage. Scores are priorities, not probabilities.
+              </small>
+            )}
+          </section>
         )}
         <details>
           <summary>How this survey works</summary>
           <p>
             Each of the 48 cells covers 60 × 60 metres. A browser compares both dates in 64 small patches
-            per cell. A second model estimates roof cover. Review starts with the most uncertain 2025
-            results and samples the remaining queue at random when the completed count ends in 4 or 9.
+            per cell. A second model estimates roof cover. Review starts with roof density. A curator can
+            guide future assignments with a confirmed 2025 pin. Every fifth review claim is random.
             Curators approve reported changes before they appear in Confirmed areas. Model outlines stay
             in a separate file.
           </p>

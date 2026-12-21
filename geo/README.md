@@ -31,4 +31,4 @@ The ONNX graph computes 64 change scores for each 128 × 128 cell. The displayed
 
 ## Roof segmentation and review
 
-The [roof model report](roof/README.md) covers the separate training imagery and outline rights, spatial split, offline challengers and browser parity tests. The live queue uses 2025 roof uncertainty. Confirmed changes with a computed embedding show similar cells in a separate list. The export of approved cells remains separate from the unverified candidate geometry. No changes are sent to OpenStreetMap.
+The [roof model report](roof/README.md) covers the separate training imagery and outline rights, spatial split, offline challengers and browser parity tests. The [live queue](../docs/ranking.md) defaults to predicted 2025 roof density. Confirmed changes with a computed embedding show similar cells in a separate list. The export of approved cells remains separate from the unverified candidate geometry. No changes are sent to OpenStreetMap.

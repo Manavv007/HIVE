@@ -1,3 +1,4 @@
+import { features, plan, version, auditDue } from './ranking.mjs'
 import assets from '../public/data/pack.json' with { type: 'json' }
 import { position, boundaries, describe, matches, similarity, valid } from './roofs.mjs'
 import { DatabaseSync } from 'node:sqlite'
@@ -29,6 +30,7 @@ const risk = (xs) => average(xs.toSorted((a, b) => b - a).slice(0, 8)) / 255
 export class Queue {
   constructor(file = ':memory:', clock = Date.now) {
     this.now = clock
+    this.features = new Map()
     this.db = new DatabaseSync(file)
     this.db.exec(`
    PRAGMA journal_mode=WAL;
@@ -43,6 +45,8 @@ export class Queue {
      SELECT id,session,tile FROM receipts WHERE mode='compute' ORDER BY created,rowid;
    INSERT OR IGNORE INTO compute_claims(id,session,tile)
      SELECT id,session,tile FROM leases WHERE mode='compute';
+   CREATE TABLE IF NOT EXISTS review_claims(seq INTEGER PRIMARY KEY,id TEXT UNIQUE,tile INTEGER,reason TEXT,created INTEGER);
+   CREATE TABLE IF NOT EXISTS priority_events(seq INTEGER PRIMARY KEY,enabled INTEGER,details TEXT);
    CREATE TABLE IF NOT EXISTS findings (seq INTEGER PRIMARY KEY,finding TEXT,reason TEXT);
    CREATE TABLE IF NOT EXISTS decisions (seq INTEGER PRIMARY KEY,id TEXT,verdict TEXT,created INTEGER);
   `)
@@ -142,6 +146,7 @@ export class Queue {
       if (r.mode === 'compute') {
         t.computeId = r.id
         outputs.set(r.tile, p)
+        if (!this.features.has(r.tile)) this.features.set(r.tile, features(r.tile, p.after))
         Object.assign(t, describe(p), { score: Math.round(100 * risk(p.scores)) })
       } else {
         const d = decisions.get(r.id)
@@ -151,6 +156,7 @@ export class Queue {
         t.revision = d?.seq ?? 0
         t.finding = t.verdict === 'confirmed' ? (d.finding ?? t.vote) : undefined
         t.reviewId = r.id
+        t.follow = Boolean(d?.enabled)
       }
     }
     const seeds = tiles.filter((t) => t.finding === 'change')
@@ -169,11 +175,22 @@ export class Queue {
       .filter((t) => t.similarity !== undefined)
       .sort((a, b) => b.similarity - a.similarity)
       .map((t) => t.tile)
-    ranked.sort(
-      (a, b) =>
-        (outputs.get(b.tile)?.after.uncertainty ?? -1) -
-          (outputs.get(a.tile)?.after.uncertainty ?? -1) || a.tile - b.tile,
+    const follow = anchors.filter((a) => a.follow)
+    const last = this.all('SELECT seq,tile FROM review_claims ORDER BY seq DESC LIMIT 4')
+    const count = last[0]?.seq ?? 0
+    const reviewOrder = plan(
+      ranked,
+      this.features,
+      follow,
+      last.reverse().map((r) => r.tile),
     )
+    const ranking = {
+      version,
+      policy: follow.length ? 'assisted' : 'density',
+      sources: follow.map((t) => t.tile),
+      auditNext: auditDue(count),
+      revision: this.one('SELECT MAX(seq) n FROM decisions').n ?? 0,
+    }
     const unused = tiles.filter(
       (t) => t.score === undefined && !active.some((a) => a.tile === t.tile && a.mode === 'compute'),
     )
@@ -183,7 +200,8 @@ export class Queue {
       active,
       open: { review: ranked.length, compute: unused.length },
       related,
-      reviewOrder: ranked.map((t) => t.tile),
+      reviewOrder,
+      ranking,
       computeOrder: unused.map((t) => t.tile),
       seeds: seeds.map((t) => t.tile),
       quarantined: this.one("SELECT COUNT(*) n FROM receipts WHERE status='quarantined'").n,
@@ -196,7 +214,7 @@ export class Queue {
       const s = this.one('SELECT * FROM sessions WHERE id=?', id)
       demand(s, 'Session expired', 410)
       const existing = this.one('SELECT id,tile,expires FROM leases WHERE session=?', id)
-      if (existing) return existing
+      if (existing) return { ...existing }
       const state = this.state(),
         order = state[s.mode + 'Order']
       if (!order.length) {
@@ -207,7 +225,7 @@ export class Queue {
         return { empty: true }
       }
       const review = s.mode === 'review'
-      const audit = review && state.tiles.filter((t) => t.vote).length % 5 === 4
+      const audit = review && state.ranking.auditNext
       const tile = order[audit ? Math.floor(Math.random() * order.length) : 0]
       const lease = {
         id: randomUUID(),
@@ -217,6 +235,18 @@ export class Queue {
       this.run('INSERT INTO leases VALUES (?,?,?,?,?)', lease.id, id, s.mode, tile, lease.expires)
       if (!review)
         this.run('INSERT INTO compute_claims(id,session,tile) VALUES (?,?,?)', lease.id, id, tile)
+      else
+        this.run(
+          'INSERT INTO review_claims(id,tile,reason,created) VALUES(?,?,?,?)',
+          lease.id,
+          tile,
+          JSON.stringify({
+            ...state.ranking,
+            reason: audit ? 'random' : state.tiles[tile].priority ? state.ranking.policy : 'grid',
+            priority: state.tiles[tile].priority,
+          }),
+          this.now(),
+        )
       return lease
     })
   }
@@ -259,9 +289,11 @@ export class Queue {
     })
   }
   history() {
-    return this.all('SELECT * FROM decisions LEFT JOIN findings USING(seq) ORDER BY seq')
+    return this.all(
+      'SELECT decisions.*,finding,reason,enabled FROM decisions LEFT JOIN findings USING(seq) LEFT JOIN priority_events USING(seq) ORDER BY seq',
+    )
   }
-  decide({ id, verdict, revision = 0, finding, reason = 'visual' }) {
+  decide({ id, verdict, revision = 0, finding, follow = false, reason = 'visual' }) {
     demand(
       ['confirmed', 'rejected', 'pending'].includes(verdict) &&
         typeof id === 'string' &&
@@ -278,11 +310,33 @@ export class Queue {
       if (verdict === 'confirmed')
         demand(['change', 'same'].includes(resolved), 'No conclusive review', 409)
       else demand(finding === undefined, 'Unexpected finding')
+      const before = this.state()
+      demand(
+        typeof follow === 'boolean' &&
+          (!follow ||
+            (resolved === 'change' && p.mark?.year === 'after' && before.tiles[r.tile].computeId)),
+        'Follow-up requires a confirmed 2025 pin and a recorded model result',
+      )
       const seq = Number(
         this.run('INSERT INTO decisions(id,verdict,created) VALUES (?,?,?)', id, verdict, this.now())
           .lastInsertRowid,
       )
       this.run('INSERT INTO findings VALUES(?,?,?)', seq, resolved, reason)
+      this.run('INSERT INTO priority_events VALUES(?,?,?)', seq, Number(follow), '{}')
+      const after = this.state()
+      const details = {
+        ...after.ranking,
+        trigger: r.tile,
+        reason,
+        model: 'roof-v2',
+        previous: before.ranking.policy,
+        moves: after.reviewOrder.map((tile) => ({
+          tile,
+          from: before.tiles[tile].priority,
+          to: after.tiles[tile].priority,
+        })),
+      }
+      this.run('UPDATE priority_events SET details=? WHERE seq=?', JSON.stringify(details), seq)
       return { id, verdict, revision: seq }
     })
   }
@@ -356,6 +410,13 @@ export class Queue {
         assets,
         receipts,
         decisions: this.history(),
+        rankingEvents: this.all('SELECT details FROM priority_events ORDER BY seq').map((r) =>
+          JSON.parse(r.details),
+        ),
+        assignments: this.all('SELECT * FROM review_claims ORDER BY seq').map((r) => ({
+          ...r,
+          reason: JSON.parse(r.reason),
+        })),
         areas: this.export(),
         points: this.export(true),
         candidates: complete ? this.roofs().geojson : null,

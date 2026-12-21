@@ -55,7 +55,7 @@ test('two real workers complete distinct tasks with reproducible CPU results', a
     await page.getByText('Show roof outlines').click()
     await expect(page.locator('.scene .outlines')).toHaveCount(3)
     await page.getByLabel('View B3', { exact: true }).click()
-    await expect(page.getByText('Predicted roof cover')).toBeVisible()
+    await expect(page.getByText('Predicted roof cover', { exact: true })).toBeVisible()
     await expect(page.locator('dialog .outlines')).toHaveCount(3)
     await page.keyboard.press('Escape')
     const candidates = await page.evaluate(async () => await (await fetch('/api/candidates')).json())

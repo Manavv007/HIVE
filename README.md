@@ -12,6 +12,8 @@ The 280,869-byte U-Net matched Python on all 96 held-out masks in Chromium. It r
 
 [Inspect and replay a complete evidence export](docs/evidence.md) using the Evidence site, Python and QGIS.
 
+The [equal-budget replay](docs/ranking.md#equal-budget-replay) compared four review policies over 192 cells. Try a reference correction on the Evidence site without a curator key.
+
 ## Run locally
 
 Use Node.js 24, npm and curl on the PATH. The first build downloads the pinned Cognizant runtime archive and verifies its digest. Python is optional for model evaluation, data preparation and independent verification. No cloud account or inference key is required for the survey.
@@ -38,7 +40,7 @@ Open [Mission control](http://localhost:4173/). This command builds once and sta
 2. Once all 48 checks are recorded, choose **Show roof outlines** below the map. Drag the divider and inspect a cell. **Unverified GeoJSON** downloads three layers of proposals. Unmatched regions overlap 2025 proposals and can be false positives.
 3. Return to **Review images**. Compare roof shapes and ignore trees, shadows and traffic. Record a change only if you see evidence for it. Use **Unsure** when appropriate. Hiding the tab stops participation. Individual reviews have a maximum 60-second claim even in a three-minute session. A connection loss can leave the last receipt uncertain.
 4. Open **Inspect grid** or select a cell in the progress strip. Volunteers only submit provisional reports. To adjudicate them, set a private `CURATOR_KEY` in the server process environment before starting the server. If unset, decisions are disabled. Never commit the value or use a Vite client variable.
-5. In a reviewed cell, expand **Curator decision**. Record a finding and reason, reject the report or return it to pending. The original vote and any optional pin stay attached to the receipt. A confirmed change with a model result reveals similar unchecked cells. The main queue prioritizes 2025 roof uncertainty with occasional random audits. **Confirmed areas** downloads a GeoJSON FeatureCollection for inspection in QGIS. An empty collection means no approved changes.
+5. In a reviewed cell, expand **Curator decision**. Record a finding and reason, reject the report or return it to pending. The original vote and any optional pin stay attached to the receipt. The default queue ranks predicted roof density and samples every fifth claim randomly. For a confirmed 2025 pin with a computed result, curators can [guide future assignments and undo the change](docs/ranking.md). **Confirmed areas** downloads a GeoJSON FeatureCollection for inspection in QGIS. An empty collection means no approved changes.
 6. Local state persists in `.local/pilot-v3.sqlite`. Earlier database files stay untouched. Use a fresh database if overriding the default. To rehearse without touching saved results, start a new process with `HIVE_DB=:memory:` or choose a different SQLite filename. In PowerShell, use `$env:HIVE_DB=':memory:'` before `npm start`. An in-memory run ends with the process.
 
 ### Live coordination
