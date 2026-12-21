@@ -7,17 +7,17 @@
 | Check | Result |
 |---|---|
 | Production build | TypeScript check, Vite bundle and all three Cognizant network builds succeeded. Generative CRUSE UI is deliberately disabled. |
-| Node tests | Eleven passed, including last-cell recovery, cross-cell boundaries, masks, expiry, replay, 1,000 duplicate attempts, quarantine, adjudication, undo and skipped work. |
-| Browser tests | Fourteen passed, including a three-context disconnection, timeouts, CPU fallback, corrupted assets, cache recovery, two browser workers, candidate export, overlay isolation, review-only download isolation, mobile viewport, curator gate, tab visibility, host embed and approved or declined peer composition. |
+| Node tests | Thirteen passed, including last-cell recovery, cross-cell boundaries, masks, expiry, replay, 1,000 duplicate attempts, quarantine, adjudication, undo and skipped work. |
+| Browser tests | Fifteen passed, including a lost acknowledgement, offline snapshot validation, a three-context disconnection, timeouts, CPU fallback, corrupted assets, cache recovery, two browser workers, candidate export, overlay isolation, review-only download isolation, mobile viewport, curator gate, tab visibility, host embed and approved or declined peer composition. |
 | Official scripted conformance | Local pass for mission, host and evidence. HTTP warning on all three. Page model check skipped. |
 | Data | The preparation script checked source hashes, CRS and geographic extents. All 48 browser results passed the numerical tolerance check in each timing run. The [separate matched-year benchmark](../geo/roof/README.md) also passed with zero different mask pixels in Chromium. |
-| Export | Shapely validated 659 browser-generated polygons including 290 older, 266 newer and 103 unmatched regions. Geometric validity alone cannot verify what changed. |
+| Export | [Independent replay and QGIS](evidence.md) checked 545 proposal polygons, one test review area and one pin. Geometric validity alone cannot verify what changed. |
 
 The environment blocks network-interface enumeration. For the local official checker only, a Node startup shim supplied the loopback addresses 127.0.0.1 and ::1 when the system call failed. The checker source was unchanged. This does not verify DNS or security for any public host. Playwright used an installed headless Chromium executable. The agent tests use a scripted model response with the actual browser engine and two-origin website bridge. An approved lookup returned live queue data. A denied lookup made no publisher request. A [separate loopback run](coordination.md#local-inference) exercised a real CPU model. No paid provider, sponsor credits, public hosting, physical phone or GPU were used.
 
 ## Timing experiment before the handoff board
 
-Run `node scripts/benchmark.mjs` after the build. Each trial starts a fresh in-memory queue. One or two isolated browser contexts on a single machine process the same 48 cells. Each starts with an already loaded page. Timing begins before the Start clicks and ends on the last successful result response. It includes worker initialization, runtime and model loading, local transfers, inference, numerical comparison and result writes. It excludes initial page load, data preparation, precomputing reference scores, human decisions, export and the final empty-queue UI.
+The timing and byte figures below describe the earlier roof-v1 build. Run `node scripts/benchmark.mjs` after the build. Each trial starts a fresh in-memory queue. One or two isolated browser contexts on a single machine process the same 48 cells. Each starts with an already loaded page. Timing begins before the Start clicks and ends on the last successful result response. It includes worker initialization, runtime and model loading, local transfers, inference, numerical comparison and result writes. It excludes initial page load, data preparation, precomputing reference scores, human decisions, export and the final empty-queue UI.
 
 | Browser contexts | First visit median (range) | Repeat visit median (range) |
 |---|---|---|

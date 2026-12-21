@@ -1,5 +1,6 @@
 """Matched-year imagery and labels. Run from repository root."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -18,6 +19,7 @@ CACHE.mkdir(exist_ok=True, parents=True)
 TRAIN = ["021023", "021031", "024029", "026034", "028023"]
 VALID = ["024020"]
 TEST = ["025025", "029031"]
+FRESH = ["023034", "027019"]
 BASE = "https://nz-imagery.s3.ap-southeast-2.amazonaws.com/canterbury/christchurch_2020-2021_0.075m/rgb/2193/"
 SOURCE = "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Building_Outlines/FeatureServer/0/query"
 
@@ -33,7 +35,8 @@ def sheet(key, offset=0):
 
 
 def load(key, objects=False):
-    checks = json.loads((ROOT / "sources.json").read_text())
+    prefix = "additional-" if key in FRESH else ""
+    checks = json.loads((ROOT / (prefix + "sources.json")).read_text())
     images = []
     x, y, right, top = bounds(key)
     for k in range(2):
@@ -56,7 +59,7 @@ def load(key, objects=False):
                 )
             )
     # All rings including internal holes are burned with even-odd topology.
-    data = json.loads((ROOT / "labels.json").read_text())[key]
+    data = json.loads((ROOT / (prefix + "labels.json")).read_text())[key]
     polygons = []
     for rings in data:
         shape = Polygon()
@@ -77,7 +80,11 @@ def load(key, objects=False):
 if __name__ == "__main__":
     # Maintainer-only refresh. Preserve a fixed capture source, reject incomplete responses.
     labels, checks = {}, {}
-    for key in TRAIN + VALID + TEST:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--additional", action="store_true")
+    additional = parser.parse_args().additional
+    prefix = "additional-" if additional else ""
+    for key in FRESH if additional else TRAIN + VALID + TEST:
         x, y, right, top = bounds(key)
         raw = CACHE / (sheet(key) + ".json")
         if not raw.exists():
@@ -106,5 +113,7 @@ if __name__ == "__main__":
             if not (CACHE / name).exists():
                 urlretrieve(BASE + name, CACHE / name)
             checks[name] = hashlib.sha256((CACHE / name).read_bytes()).hexdigest()
-    (ROOT / "labels.json").write_text(json.dumps(labels, separators=(",", ":")) + "\n")
-    (ROOT / "sources.json").write_text(json.dumps(checks, indent=2) + "\n")
+    (ROOT / (prefix + "labels.json")).write_text(
+        json.dumps(labels, separators=(",", ":")) + "\n"
+    )
+    (ROOT / (prefix + "sources.json")).write_text(json.dumps(checks, indent=2) + "\n")

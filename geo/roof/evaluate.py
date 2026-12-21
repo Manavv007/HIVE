@@ -165,5 +165,8 @@ if __name__ == "__main__":
     result = evaluate(args.challengers, args.browser)
     if args.check:
         saved = json.loads((ROOT / "results.json").read_text())
+        if args.challengers:
+            baseline = json.loads((ROOT / "results-v1.json").read_text())
+            saved.update(hot=baseline["hot"], whu=baseline["whu"])
         assert all(saved[k] == v for k, v in result.items()), "Benchmark changed"
     print(json.dumps(result, indent=2))

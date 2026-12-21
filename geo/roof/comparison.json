@@ -1,0 +1,110 @@
+{
+  "current": {
+    "sha256": "025af5da0a969674e268ad4f2194dcd15ca1fa912b15b44b72b8ab7a1dfea896",
+    "023034": {
+      "pixel": {
+        "matched": 148354,
+        "predicted": 180473,
+        "reference": 177976,
+        "precision": 0.82203,
+        "recall": 0.83356,
+        "iou": 0.70613
+      },
+      "object": {
+        "matched": 287,
+        "predicted": 332,
+        "reference": 350,
+        "precision": 0.86446,
+        "recall": 0.82
+      }
+    },
+    "027019": {
+      "pixel": {
+        "matched": 113117,
+        "predicted": 153583,
+        "reference": 150672,
+        "precision": 0.73652,
+        "recall": 0.75075,
+        "iou": 0.59181
+      },
+      "object": {
+        "matched": 82,
+        "predicted": 172,
+        "reference": 132,
+        "precision": 0.47674,
+        "recall": 0.62121
+      }
+    },
+    "pooled": {
+      "pixel": {
+        "matched": 261471,
+        "predicted": 334056,
+        "reference": 328648,
+        "precision": 0.78272,
+        "recall": 0.7956,
+        "iou": 0.65167
+      },
+      "object": {
+        "matched": 369,
+        "predicted": 504,
+        "reference": 482,
+        "precision": 0.73214,
+        "recall": 0.76556
+      }
+    }
+  },
+  "baseline": {
+    "sha256": "fc10b4fde0a78736ac4e9d12c9761777038072c5203bc72040c6bd0bb02f28ab",
+    "023034": {
+      "pixel": {
+        "matched": 145809,
+        "predicted": 177750,
+        "reference": 177976,
+        "precision": 0.8203,
+        "recall": 0.81926,
+        "iou": 0.6946
+      },
+      "object": {
+        "matched": 284,
+        "predicted": 330,
+        "reference": 350,
+        "precision": 0.86061,
+        "recall": 0.81143
+      }
+    },
+    "027019": {
+      "pixel": {
+        "matched": 106036,
+        "predicted": 139293,
+        "reference": 150672,
+        "precision": 0.76124,
+        "recall": 0.70375,
+        "iou": 0.57651
+      },
+      "object": {
+        "matched": 82,
+        "predicted": 183,
+        "reference": 132,
+        "precision": 0.44809,
+        "recall": 0.62121
+      }
+    },
+    "pooled": {
+      "pixel": {
+        "matched": 251845,
+        "predicted": 317043,
+        "reference": 328648,
+        "precision": 0.79436,
+        "recall": 0.76631,
+        "iou": 0.63945
+      },
+      "object": {
+        "matched": 366,
+        "predicted": 513,
+        "reference": 482,
+        "precision": 0.71345,
+        "recall": 0.75934
+      }
+    }
+  }
+}

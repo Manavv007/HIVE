@@ -1,5 +1,5 @@
 import { expected, boundaries } from '../server/roofs.mjs'
-const result = (tile) => ({ version: 'roof-v1', scores: ref[tile].scores, ...expected[tile] })
+const result = (tile) => ({ version: 'roof-v2', scores: ref[tile].scores, ...expected[tile] })
 function compute(q, n = 48) {
   const id = join(q, 'compute')
   for (let i = 0; i < n; i++) {
@@ -83,7 +83,7 @@ test('blind reports never export, decisions enable related cells and are reversi
   const points = q.export().features[0].geometry.coordinates[0]
   assert.deepEqual(points[0], points[4])
   assert.ok(points.every(([lng, lat]) => lng > 172 && lng < 173 && lat < -43 && lat > -44))
-  q.decide({ id: t.id, verdict: 'pending' })
+  q.decide({ id: t.id, verdict: 'pending', revision: q.state().tiles[t.tile].revision })
   assert.deepEqual(q.state().related, [])
   assert.deepEqual(order, q.state().reviewOrder)
   assert.equal(q.export().features.length, 0)
@@ -203,4 +203,44 @@ test('releases and quarantines alone cannot earn recovered credit', () => {
   q.submit(ids[2], { ...c, value: result(c.tile) })
   assert.equal(q.state().contributions.recovered, 1)
   assert.equal(q.state().contributions.transfers.length, 1)
+})
+
+test('pinned votes require bounded integer coordinates and stay linked through corrections', () => {
+  const q = new Queue(),
+    sid = join(q),
+    task = q.lease(sid)
+  const mark = { year: 'before', x: 12, y: 43 }
+  for (const wrong of [{ x: -1 }, { x: 128 }, { y: 0.5 }, { year: 'later' }, { extra: 'secret' }]) {
+    assert.throws(
+      () => q.submit(sid, { ...task, value: { vote: 'change', mark: { ...mark, ...wrong } } }),
+      /Invalid review/,
+    )
+  }
+  const value = { vote: 'change', mark }
+  const { id } = q.submit(sid, { ...task, value })
+  assert.deepEqual(q.receipt(id).evidence, value)
+  assert.equal(q.export(true).features.length, 0)
+  const first = q.decide({ id, verdict: 'confirmed', reason: 'structure' })
+  assert.equal(q.export(true).features[0].properties.receipt, id)
+  assert.equal(q.export(true).features[0].properties.survey, '2015-16')
+  assert.throws(() => q.decide({ id, verdict: 'pending', revision: 0 }), /changed/)
+  q.decide({ id, verdict: 'confirmed', finding: 'same', revision: first.revision, reason: 'shadow' })
+  const audit = q.audit()
+  assert.equal(audit.points.features.length, 0)
+  assert.equal(audit.areas.features.length, 0)
+  assert.equal(audit.candidates, null)
+  assert.equal(audit.decisions.length, 2)
+  assert.deepEqual(q.state().seeds, [])
+  assert.equal(audit.receipts[0].value.vote, 'change')
+  assert.ok(!JSON.stringify(audit).includes(sid))
+})
+
+test('a curator can resolve an unsure report without inventing a coordinate', () => {
+  const q = new Queue(),
+    id = join(q)
+  const ack = q.submit(id, { ...q.lease(id), value: 'unsure' })
+  q.decide({ id: ack.id, verdict: 'confirmed', finding: 'change', reason: 'structure' })
+  assert.equal(q.export().features[0].properties.report, 'unsure')
+  assert.equal(q.export(true).features.length, 0)
+  assert.deepEqual(q.state().seeds, [ack.tile])
 })

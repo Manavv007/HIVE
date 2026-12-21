@@ -9,3 +9,4 @@ dist/
 __pycache__/
 test-results/
 playwright-report/
+hive-audit*.json
