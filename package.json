@@ -12,6 +12,7 @@
     "start": "node server/start.mjs",
     "test": "node --test tests/*.test.mjs",
     "e2e": "playwright test",
+    "publisher:check": "node scripts/publisher.mjs",
     "check:agents": "node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only"
   },
   "dependencies": {

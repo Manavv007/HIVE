@@ -1,3 +1,5 @@
+import { Field } from './field'
+import { createElement } from 'react'
 import { Decisions, Inbox, Evidence } from './evidence'
 import type { Mark } from './session'
 import { createRoot } from 'react-dom/client'
@@ -865,17 +867,21 @@ function Mission() {
 }
 function OtherSite() {
   const host = role === 'host'
+  useEffect(() => {
+    if (host) void import(/* @vite-ignore */ String('/embed.js'))
+  }, [host])
   return (
     <section className="box intro">
       <small className="eyebrow">{host ? 'CAMPUS HOST · EXAMPLE' : 'EVIDENCE DESK · PILOT 01'}</small>
       <h1>{host ? 'Help map a changing city.' : 'What the survey measures'}</h1>
       <p>
         {host
-          ? 'Have a minute between classes? Compare aerial photos of Christchurch, or let your browser find changes. Ask the guide to check available tasks before you decide.'
+          ? 'Have a minute between classes? Pick a survey and check for an open task. The optional chat guide uses the default publisher.'
           : 'A compact U-Net segments roofs. A separate model flags visual differences. On two held-out 2020–21 blocks, roof pixels reached 80.0% precision, 75.2% recall and 63.3% intersection over union against LINZ building outlines. Individual buildings can merge or split. Accuracy of changes between 2015–16 and 2025 remains unmeasured.'}
       </p>
+      {host && createElement('hive-missions')}
       <a href={links.mission} className="button">
-        Open Christchurch mission <ArrowUpRight size={18} />
+        {host ? 'Open default publisher' : 'Open Christchurch mission'} <ArrowUpRight size={18} />
       </a>
       {!host && (
         <>
@@ -897,7 +903,13 @@ function App() {
             HIVE
           </a>
           <span className="navlabel">
-            {mission ? 'Mission control' : role === 'host' ? 'Campus host' : 'Evidence'}
+            {mission
+              ? 'Mission control'
+              : role === 'host'
+                ? 'Campus host'
+                : role === 'field'
+                  ? 'Image review'
+                  : 'Evidence'}
           </span>
           <a className="text" href="#assistant">
             <MessageCircle size={17} />
@@ -912,12 +924,23 @@ function App() {
         </nav>
       </header>
       <main>
-        {mission ? <Mission /> : <OtherSite />}
+        {mission ? (
+          params.has('release') && params.get('release') !== 'christchurch-roof-v2' ? (
+            <p>Mission changed. Return to the host for a fresh check.</p>
+          ) : (
+            <Mission />
+          )
+        ) : role === 'field' ? (
+          <Field />
+        ) : (
+          <OtherSite />
+        )}
         <Assistant />
       </main>
       <footer>
-        HIVE / Field study 01 <a href={links.host}>Host</a>
-        <a href={links.evidence}>Evidence</a>
+        {role === 'field' ? 'HIVE / Field study 02' : 'HIVE / Field study 01'}{' '}
+        <a href={links.host}>Host</a>
+        <a href={links.evidence}>{role === 'field' ? 'Christchurch evidence' : 'Evidence'}</a>
         <a href="/agent-manifest.json">Manifest</a>
       </footer>
       {share && <Share close={() => toggle(false)} />}

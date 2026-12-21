@@ -14,6 +14,8 @@ The 280,869-byte U-Net matched Python on all 96 held-out masks in Chromium. It r
 
 The [equal-budget replay](docs/ranking.md#equal-budget-replay) compared four review policies over 192 cells. Try a reference correction on the Evidence site without a curator key.
 
+[Run the publisher starter](examples/publisher/README.md) to compare two queues on a plain HTML site. The second publisher uses a 2019 Open Cities image of Pointe-Noire for roof visibility review. Its observations stay separate from the Christchurch change survey.
+
 ## Run locally
 
 Use Node.js 24, npm and curl on the PATH. The first build downloads the pinned Cognizant runtime archive and verifies its digest. Python is optional for model evaluation, data preparation and independent verification. No cloud account or inference key is required for the survey.
@@ -25,13 +27,15 @@ npm ci
 npm run dev
 ```
 
-Open [Mission control](http://localhost:4173/). This command builds once and starts three loopback sites. After source edits, stop the server and rerun it. Use `npm start` to serve a previous build.
+Open [Mission control](http://localhost:4173/). This command builds once and starts four loopback sites. After source edits, stop the server and rerun it. Use `npm start` to serve a previous build.
 
 | Site | What to try |
 |---|---|
 | [Mission control](http://localhost:4173/) | Drag the year divider. Review a cell or opt into local compute. Inspect the progress strip. |
 | [Campus host](http://localhost:4174/) | Ask the browser guide “I have 5 MB and no GPU. Is there a task for me?” Approve or deny a publisher lookup. |
 | [Evidence desk](http://localhost:4175/) | Inspect the data source, numerical checks and limitations. |
+| [Publisher switcher](http://localhost:4174/starter.html) | Check a 5 MB review offer and change publisher without forwarding private context. |
+| [Pointe-Noire publisher](http://localhost:4176/) | Review one image and inspect the unverified GeoJSON. |
 | [Plain HTML embed](http://localhost:4174/example.html) | Open a review-only link. No work starts on page load. |
 
 ### Rehearse the full workflow
@@ -57,7 +61,11 @@ HIVE generates a two-agent network per site from [the network definitions](agent
 
 The optional chat uses the Cognizant provider settings. Otari is the default BYOK route. The reference UI also supports other providers. Connecting one may incur provider charges. Avoid personal data, use a limited key, and remove the saved browser profile after use. Neither API keys nor a paid model relay are bundled. For an existing local OpenAI-compatible streaming endpoint with tool support and browser CORS, set `HIVE_ROUTER` to its loopback base URL ending in /v1, `HIVE_MODEL` to the installed model identifier and `HIVE_LOCAL_MODEL=1` before building. Never put secrets in these public values. The [local model test](docs/coordination.md#local-inference) runs actual tool calls through the Cognizant engine without paid inference. The model can misstate counts. Check the board before acting on its answers.
 
-The [pinned Cognizant repository](https://github.com/cognizant-ai-labs/agentic-web/tree/588a6b150af31d513a3a8df1be2349d51eabeb58) supplies the runtime, checker and builder. The runtime licence travels with the generated site. The local host, mission and evidence sites share a maintainer. Their separate origins exercise the protocol boundary.
+The [pinned Cognizant repository](https://github.com/cognizant-ai-labs/agentic-web/tree/588a6b150af31d513a3a8df1be2349d51eabeb58) supplies the runtime, checker and builder. The runtime licence travels with the generated site. The local host, two publishers and evidence site share a maintainer. Their separate origins exercise the protocol boundary.
+
+### Embed two publishers
+
+The [standalone example](public/starter.html) uses the host's copy of embed.js and a local catalogue plus a separate allowlist. The [publisher guide](examples/publisher/README.md) explains origin configuration, the dry run, attribution, packaging and agent selection. Use `npm run publisher:check` to validate a pack without starting a server.
 
 ### Add a link to another site
 
