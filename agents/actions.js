@@ -1,6 +1,6 @@
 import { role, callers, links } from './config.js'
 export function registerActions(registry) {
-  const read = role === 'host' ? 'estimate_budget' : role === 'mission' ? 'read_queue' : 'read_evidence'
+  const read = role === 'host' ? 'estimate_budget' : role === 'evidence' ? 'read_evidence' : 'read_queue'
   registry.register({
     name: read,
     effect: 'read',
@@ -9,15 +9,26 @@ export function registerActions(registry) {
     description:
       role === 'host'
         ? 'Return the per-mode data limits and publisher link. Pass a visitor-specified data limit in decimal MB if supplied.'
-        : role === 'mission'
-          ? 'Read live mission counts including open tasks, active checks, successful handoffs and the evidence link.'
-          : 'Read attribution, methodology and evaluation limits.',
+        : role === 'field'
+          ? 'Read available one-minute image reviews and completed observations.'
+          : role === 'mission'
+            ? 'Read live mission counts including open tasks, active checks, successful handoffs and the evidence link.'
+            : 'Read attribution, methodology and evaluation limits.',
     inputSchema: {
       type: 'object',
       properties: role === 'host' ? { mb: { type: 'number', minimum: 0, maximum: 100000 } } : {},
       additionalProperties: false,
     },
     async execute(args) {
+      if (role === 'host' && links.selected === 'field')
+        return {
+          publisher: links.mission,
+          durations: [60],
+          reviewMB: 5,
+          gpuRequired: false,
+          modes: { review: 'Check whether roof shapes are visible in one photo.' },
+          fits: args.mb == null ? ['ask for budget'] : args.mb >= 5 ? ['review'] : [],
+        }
       if (role === 'host')
         return {
           publisher: links.mission,
@@ -57,7 +68,19 @@ export function registerActions(registry) {
         }
       const response = await fetch('/api/state')
       if (!response.ok) throw Error('Queue unavailable')
-      const { open, active, contributions, ranking } = await response.json()
+      const data = await response.json()
+      if (!Number.isFinite(data.issued) || Math.abs(Date.now() - data.issued) > 30000)
+        throw Error('Stale queue')
+      if (role === 'field') {
+        return {
+          open: data.open,
+          reviewMB: 5,
+          completed: data.completed,
+          requiresExplicitStart: true,
+          availableWork: data.open.review + ' image reviews available. No compute tasks.',
+        }
+      }
+      const { open, active, contributions, ranking } = data
       const coordination = {
         inProgress: active.filter((a) => a.mode === 'compute').length,
         recorded: contributions.workers.reduce((n, w) => n + w.completed, 0),

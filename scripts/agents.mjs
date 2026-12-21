@@ -9,6 +9,7 @@ import {
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { unzipSync } from 'fflate'
+import { loadPack } from '../server/publisher.mjs'
 import { roles, graph } from '../agents/networks.mjs'
 const pin = '588a6b150af31d513a3a8df1be2349d51eabeb58'
 const hash = '5b474eae43ff250d67ce59cf19d3f42bae70575ab5e487ca29a9b8fa8d33fdc9'
@@ -46,7 +47,10 @@ for (const [path, body] of Object.entries(unzipSync(bytes))) {
 const { parseHocon } = await import('../' + base + '/runtime/hocon.js')
 const rules = parseHocon(read(base + '/templates/network.hocon', 'utf8')).commondefs.replacement_strings
 const port = Number(process.env.PORT || 4173)
+const selected = process.env.HIVE_PUBLISHER || 'mission'
+if (!['mission', 'field'].includes(selected)) throw Error('Unknown publisher')
 const links = {
+  field: process.env.FIELD_ORIGIN || 'http://localhost:' + (port + 3),
   mission: process.env.MISSION_ORIGIN || 'http://localhost:' + port,
   host: process.env.HOST_ORIGIN || 'http://localhost:' + (port + 1),
   evidence: process.env.EVIDENCE_ORIGIN || 'http://localhost:' + (port + 2),
@@ -54,7 +58,7 @@ const links = {
 for (const link of Object.values(links))
   if (new URL(link).origin !== link || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1):)/.test(link))
     throw Error('Use exact HTTPS origins or loopback for development')
-if (new Set(Object.values(links)).size !== 3) throw Error('Each site needs its own origin')
+if (new Set(Object.values(links)).size !== 4) throw Error('Each site needs its own origin')
 const defaultByok = 'https://api.otari.ai/api/v1'
 const router = process.env.HIVE_ROUTER || defaultByok
 const local = /^http:\/\/(localhost|127\.0\.0\.1):/.test(router)
@@ -81,9 +85,11 @@ copyFileSync(base + '/templates/assistant.css', 'dist/assistant.css')
 for (const [role, r] of Object.entries(roles)) {
   const dir = 'dist/sites/' + role
   mkdir(dir + '/bridge')
-  const partner = { host: 'mission', mission: 'evidence' }[role]
+  const partner = { host: selected, mission: 'evidence' }[role]
   const peer = partner ? links[partner] + '/' + roles[partner].name : null
-  const callers = role === 'host' ? [] : [role === 'mission' ? links.host : links.mission]
+  const callers = role === 'host' ? [] : [role === 'evidence' ? links.mission : links.host]
+  if (role === 'host' && selected === 'field')
+    r.description = 'Check the budget for a one-minute visibility review.'
   const network = graph(role, peer, rules, model)
   const json = (file, body) => write(dir + '/' + file, JSON.stringify(body, null, 2) + '\n')
   json(r.name + '.hocon', network)
@@ -124,7 +130,12 @@ for (const [role, r] of Object.entries(roles)) {
   write(
     dir + '/config.js',
     'export const {role,links,callers,localInference} = ' +
-      JSON.stringify({ role, links, callers, localInference }),
+      JSON.stringify({
+        role,
+        links: role === 'host' ? { ...links, mission: links[selected], selected } : links,
+        callers,
+        localInference,
+      }),
   )
   copyFileSync('agents/actions.js', dir + '/actions.js')
   if (callers.length)
@@ -142,3 +153,23 @@ for (const [role, r] of Object.entries(roles)) {
     { stdio: 'inherit' },
   )
 }
+
+const { pack, release, bytes: atlas } = loadPack(process.env.HIVE_PACK)
+const publishers = {
+  mission: {
+    origin: links.mission,
+    release: 'christchurch-roof-v2',
+    title: 'Christchurch',
+    survey: '2015–16 and 2025',
+  },
+  field: { origin: links.field, release, title: pack.title, survey: pack.survey },
+}
+write('dist/sites/host/publishers.json', JSON.stringify({ selected, publishers }, null, 2))
+write(
+  'dist/sites/host/trust.js',
+  'export const trusted=' + JSON.stringify(Object.values(publishers).map((p) => p.origin)),
+)
+write('dist/sites/field/pack.json', JSON.stringify({ pack, release }))
+mkdir('dist/sites/field/release')
+write('dist/sites/field/release/pack.json', JSON.stringify(pack))
+write('dist/sites/field/release/atlas.webp', atlas)

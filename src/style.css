@@ -1106,3 +1106,24 @@ dialog .follow input {
 .yieldRow:first-of-type i {
   background: #0a543e;
 }
+.field [role='img'] {
+  max-width: 410px;
+  aspect-ratio: 1;
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
+  margin: 16px 0;
+  border-radius: 14px;
+}
+.field .choices {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.field small {
+  overflow-wrap: anywhere;
+}
+hive-missions {
+  display: block;
+  margin: 24px 0;
+  max-width: 620px;
+}

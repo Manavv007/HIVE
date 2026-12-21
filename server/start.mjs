@@ -1,11 +1,18 @@
 import { createServer } from 'node:http'
 import { existsSync, statSync, createReadStream, mkdirSync } from 'node:fs'
 import { extname } from 'node:path'
+import { loadPack, Publisher } from './publisher.mjs'
 import { Queue, demand } from './queue.mjs'
 const port = Number(process.env.PORT || 4173)
 const bind = '127.0.0.1'
 mkdirSync('.local', { recursive: true })
 const queue = new Queue(process.env.HIVE_DB || '.local/pilot-v3.sqlite')
+const fieldPack = loadPack('dist/sites/field/release')
+const field = new Publisher(
+  fieldPack,
+  process.env.HIVE_FIELD_DB || (process.env.HIVE_DB === ':memory:' ? ':memory:' : '.local/field.sqlite'),
+)
+const hostOrigin = process.env.HOST_ORIGIN || 'http://localhost:' + (port + 1)
 const clients = new Set()
 let timer
 function publish() {
@@ -26,7 +33,7 @@ const types = {
   webp: 'image/webp',
   woff2: 'font/woff2',
 }
-const pages = ['mission', 'host', 'evidence']
+const pages = ['mission', 'host', 'evidence', 'field']
 function serve(role, req, res) {
   const path = new URL(req.url, 'http://localhost').pathname
   demand(
@@ -72,9 +79,27 @@ for (const [i, role] of pages.entries()) {
       const path = req.url
       demand(['GET', 'POST'].includes(req.method), 'Method not allowed', 405)
       if (req.method === 'GET' && !path.startsWith('/api/')) return serve(role, req, res)
-      demand(role === 'mission', 'Mission API only', 404)
+      const second = role === 'field'
+      demand(role === 'mission' || second, 'Mission API only', 404)
+      if (req.method === 'GET' && path === '/api/availability') {
+        demand(req.headers.origin === hostOrigin, 'Host origin denied', 403)
+        res.setHeader('Access-Control-Allow-Origin', hostOrigin)
+        res.setHeader('Vary', 'Origin')
+        const { open } = second ? field.state() : queue.state()
+        return json({
+          release: second ? field.release : 'christchurch-roof-v2',
+          open,
+          issued: Date.now(),
+        })
+      }
+      if (second && req.method === 'GET') {
+        if (path === '/api/state')
+          return json({ ...field.state(), release: field.release, issued: Date.now() })
+        if (path === '/api/observations') return json(field.export())
+        demand(false, 'Unknown API', 404)
+      }
       if (req.method === 'GET') {
-        if (path === '/api/state') return json(queue.state())
+        if (path === '/api/state') return json({ ...queue.state(), issued: Date.now() })
         if (path === '/api/outlines') return json(queue.roofs().paths)
         if (path === '/api/candidates') return json(queue.roofs().geojson)
         if (path === '/api/points') return json(queue.export(true))
@@ -111,6 +136,10 @@ for (const [i, role] of pages.entries()) {
         demand(false, 'Invalid JSON')
       }
       demand(b && typeof b === 'object', 'Expected object')
+      if (second) {
+        demand(path === '/api/review', 'Unknown API', 404)
+        return json(field.submit(b))
+      }
       const key = req.headers.authorization
       let result
       if (path === '/api/decide' || path === '/api/audit') {

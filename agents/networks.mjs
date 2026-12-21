@@ -8,6 +8,15 @@ export const roles = {
     instructions:
       'For methodology ask evidence_desk. For live counts call website_read_queue. Copy the statusLine sentence exactly for progress questions. Copy availableWork for availability questions. Do not substitute open tasks for completed checks. A recovered cell already counts toward recorded work. Active checks may return to the queue. Never equate session counts with unique people. Offer review for a small budget and only offer compute when capacity exists. The visitor must press Start in the publisher page. Never claim you started anything.',
   },
+  field: {
+    name: 'mission_desk',
+    internal: 'queue_advisor',
+    read: 'read_queue',
+    description: 'Read the single-date roof visibility queue.',
+    question: 'Can I review a photo in a minute?',
+    instructions:
+      'Use website_read_queue for availability. Only offer a single 60 second image review if open.review is positive and the visitor has 5 MB. This is an unverified observation of visible roofs. Never assess damage or start work.',
+  },
   host: {
     name: 'hive_guide',
     internal: 'resource_advisor',

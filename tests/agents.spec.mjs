@@ -3,11 +3,12 @@ import { test, expect } from '@playwright/test'
 // The router is intercepted in tests only. The engine and cross-origin bridge are real.
 for (const allow of [false, true])
   test('host ' + (allow ? 'permits' : 'denies') + ' a mission peer', async ({ page }) => {
+    const publisher =
+      process.env.HIVE_PUBLISHER === 'field' ? 'http://localhost:4176/' : 'http://localhost:4173/'
     const requests = [],
       calls = []
     page.on('request', (r) => {
-      if (r.url().startsWith('http://localhost:4173/'))
-        requests.push([r.url(), r.headers().authorization])
+      if (r.url().startsWith(publisher)) requests.push([r.url(), r.headers().authorization])
     })
     await page.route('https://api.otari.ai/**', async (route) => {
       const { messages, tools } = route.request().postDataJSON()
