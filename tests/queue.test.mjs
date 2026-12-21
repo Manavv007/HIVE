@@ -114,13 +114,13 @@ test('version, mask length, embeddings and independent mask checks', () => {
   assert.equal(q.submit(id, { ...task, value: altered }).status, 'quarantined')
   assert.throws(() => q.roofs(), /Complete/)
 })
-test('stitch only after all cells verify, keep proposals separate and order by uncertainty', () => {
+test('stitch only after all cells verify, keep proposals separate and order by density', () => {
   const q = new Queue()
   compute(q, 47)
   assert.throws(() => q.roofs(), /Complete/)
   compute(q, 1)
   const s = q.state()
-  const order = s.reviewOrder.map((i) => s.tiles[i].uncertainty)
+  const order = s.reviewOrder.map((i) => s.tiles[i].roofArea[1])
   assert.deepEqual(
     order,
     order.toSorted((a, b) => b - a),
@@ -243,4 +243,86 @@ test('a curator can resolve an unsure report without inventing a coordinate', ()
   assert.equal(q.export().features[0].properties.report, 'unsure')
   assert.equal(q.export(true).features.length, 0)
   assert.deepEqual(q.state().seeds, [ack.tile])
+})
+
+test('a curator can redirect future claims and undo without rewriting active work', () => {
+  const q = new Queue()
+  compute(q)
+  const id = join(q),
+    seed = q.lease(id)
+  q.submit(id, { ...seed, value: { vote: 'change', mark: { x: 64, y: 47, year: 'after' } } })
+  const other = join(q),
+    held = q.lease(other)
+  const initial = q.state()
+  assert.equal(initial.ranking.policy, 'density')
+  assert.throws(() => q.decide({ id: seed.id, verdict: 'rejected', follow: true }), /requires/)
+  const decision = q.decide({ id: seed.id, verdict: 'confirmed', follow: true })
+  const after = q.state()
+  assert.equal(after.ranking.policy, 'assisted')
+  assert.notDeepEqual(after.reviewOrder.slice(0, 3), initial.reviewOrder.slice(0, 3))
+  assert.deepEqual(q.lease(other), held)
+  const next = q.lease(id)
+  assert.equal(next.tile, after.reviewOrder[0])
+  assert.equal(after.tiles[next.tile].priority.source, seed.tile)
+  q.submit(id, { ...next, value: 'unsure' })
+  q.decide({ id: seed.id, revision: decision.revision, verdict: 'pending' })
+  assert.deepEqual(
+    q.state().reviewOrder,
+    initial.reviewOrder.filter((i) => i !== next.tile),
+  )
+  assert.equal(q.state().tiles[next.tile].vote, 'unsure')
+  const audit = q.audit()
+  assert.equal(audit.rankingEvents[0].trigger, seed.tile)
+  assert.equal(audit.rankingEvents[1].previous, 'assisted')
+  assert.equal(audit.assignments.at(-1).reason.reason, 'assisted')
+  assert.ok(!JSON.stringify(audit).includes(id))
+})
+test('every fifth distinct claim is random even with concurrent reviewers and retries', () => {
+  const q = new Queue()
+  for (let i = 0; i < 11; i++) {
+    const id = join(q)
+    const a = q.lease(id)
+    assert.deepEqual(q.lease(id), a)
+  }
+  assert.deepEqual(
+    q
+      .audit()
+      .assignments.filter((a) => a.reason.reason === 'random')
+      .map((a) => a.seq),
+    [5, 10],
+  )
+})
+test('a missing model or older pin cannot start follow-up', () => {
+  const q = new Queue(),
+    id = join(q)
+  for (const year of ['after', 'before']) {
+    if (year === 'before') compute(q)
+    const t = q.lease(id)
+    q.submit(id, { ...t, value: { vote: 'change', mark: { x: 1, y: 1, year } } })
+    assert.throws(() => q.decide({ id: t.id, verdict: 'confirmed', follow: true }), /requires/)
+  }
+  assert.equal(q.history().length, 0)
+})
+
+test('with two enabled corrections, removing one leaves the other in control', () => {
+  const q = new Queue(),
+    user = join(q)
+  compute(q)
+  const selected = []
+  for (let i = 0; i < 2; i++) {
+    const t = q.lease(user)
+    q.submit(user, { ...t, value: { vote: 'change', mark: { year: 'after', x: 12, y: 44 } } })
+    selected.push({ ...t, ...q.decide({ id: t.id, verdict: 'confirmed', follow: true }) })
+  }
+  assert.equal(q.state().ranking.sources.length, 2)
+  const [a, b] = selected
+  q.decide({ id: a.id, revision: a.revision, verdict: 'rejected' })
+  const state = q.state()
+  assert.deepEqual(state.ranking.sources, [b.tile])
+  assert.ok(state.reviewOrder.every((i) => state.tiles[i].priority.source === b.tile))
+  assert.throws(
+    () => q.decide({ id: a.id, revision: a.revision, verdict: 'confirmed', follow: true }),
+    /changed/,
+  )
+  assert.deepEqual(q.state().ranking.sources, [b.tile])
 })

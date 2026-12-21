@@ -1,0 +1,176 @@
+{
+  "version": "follow-up-v1",
+  "model": "025af5da0a969674e268ad4f2194dcd15ca1fa912b15b44b72b8ab7a1dfea896",
+  "cells": 192,
+  "missed": 229,
+  "seeds": 121,
+  "repeats": 20,
+  "example": {
+    "block": "025025",
+    "trigger": 0,
+    "rows": [
+      {
+        "tile": 4,
+        "baseRank": 5,
+        "rank": 1,
+        "source": 0,
+        "density": 42.4,
+        "gap": 37.7,
+        "similarity": 93,
+        "score": 63.6
+      },
+      {
+        "tile": 44,
+        "baseRank": 2,
+        "rank": 2,
+        "source": 0,
+        "density": 51.5,
+        "gap": 27.4,
+        "similarity": 91.7,
+        "score": 60.3
+      },
+      {
+        "tile": 3,
+        "baseRank": 3,
+        "rank": 3,
+        "source": 0,
+        "density": 49.7,
+        "gap": 39.9,
+        "similarity": 81,
+        "score": 58.2
+      },
+      {
+        "tile": 6,
+        "baseRank": 1,
+        "rank": 6,
+        "source": 0,
+        "density": 55.1,
+        "gap": 60.4,
+        "similarity": 71.9,
+        "score": 57.3
+      }
+    ]
+  },
+  "results": {
+    "random": {
+      "next20": 23.8368,
+      "next50": 59.345,
+      "bySeedBlock": [
+        {
+          "name": "025025",
+          "n": 440,
+          "next20": 10751,
+          "next50": 26437
+        },
+        {
+          "name": "029031",
+          "n": 640,
+          "next20": 15003,
+          "next50": 37758
+        },
+        {
+          "name": "023034",
+          "n": 740,
+          "next20": 17612,
+          "next50": 43750
+        },
+        {
+          "name": "027019",
+          "n": 600,
+          "next20": 14319,
+          "next50": 35670
+        }
+      ]
+    },
+    "density": {
+      "next20": 39.6393,
+      "next50": 88.8174,
+      "bySeedBlock": [
+        {
+          "name": "025025",
+          "n": 440,
+          "next20": 17459,
+          "next50": 38967
+        },
+        {
+          "name": "029031",
+          "n": 640,
+          "next20": 25339,
+          "next50": 56658
+        },
+        {
+          "name": "023034",
+          "n": 740,
+          "next20": 29385,
+          "next50": 65988
+        },
+        {
+          "name": "027019",
+          "n": 600,
+          "next20": 23744,
+          "next50": 53325
+        }
+      ]
+    },
+    "u": {
+      "next20": 33.8248,
+      "next50": 78.2636,
+      "bySeedBlock": [
+        {
+          "name": "025025",
+          "n": 440,
+          "next20": 14960,
+          "next50": 34454
+        },
+        {
+          "name": "029031",
+          "n": 640,
+          "next20": 21720,
+          "next50": 49691
+        },
+        {
+          "name": "023034",
+          "n": 740,
+          "next20": 24883,
+          "next50": 58176
+        },
+        {
+          "name": "027019",
+          "n": 600,
+          "next20": 20293,
+          "next50": 47077
+        }
+      ]
+    },
+    "assisted": {
+      "next20": 35.495,
+      "next50": 82.4331,
+      "bySeedBlock": [
+        {
+          "name": "025025",
+          "n": 440,
+          "next20": 15527,
+          "next50": 36484
+        },
+        {
+          "name": "029031",
+          "n": 640,
+          "next20": 22586,
+          "next50": 52169
+        },
+        {
+          "name": "023034",
+          "n": 740,
+          "next20": 27245,
+          "next50": 63763
+        },
+        {
+          "name": "027019",
+          "n": 600,
+          "next20": 20540,
+          "next50": 47072
+        }
+      ]
+    }
+  }
+}

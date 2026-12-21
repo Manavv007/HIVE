@@ -1024,3 +1024,85 @@ dialog select {
   font-size: 31px;
   color: var(--lime);
 }
+dialog .follow {
+  display: block;
+  font-weight: 600;
+  background: #edf6ef;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+dialog .follow input {
+  width: auto;
+  margin: 0 8px 0 0;
+  accent-color: #157459;
+}
+.follow small,
+.priorities small {
+  display: block;
+  font-weight: 400;
+  margin-top: 8px;
+  color: #47645a;
+  line-height: 1.5;
+}
+.priorities {
+  margin: 22px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.priorities p {
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 7px 0 14px;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.picks button,
+.picks article {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid #c5dacc;
+  border-radius: 12px;
+  background: #f1f8f3;
+  color: #153a30;
+  font-size: 14px;
+}
+.picks button:hover {
+  border-color: #157459;
+}
+.picks strong {
+  font-size: 17px;
+}
+.picks span {
+  line-height: 1.5;
+  color: #426659;
+}
+.replay select {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  color: #104a38;
+}
+.yieldRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 95px 1fr 48px;
+  gap: 10px;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.yieldRow i {
+  height: 12px;
+  background: #548674;
+  border-radius: 4px;
+}
+.yieldRow:first-of-type i {
+  background: #0a543e;
+}

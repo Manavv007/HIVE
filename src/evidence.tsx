@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Download, MapPin, ShieldCheck } from 'lucide-react'
 import { label, post, type Tile, type Snapshot } from './session'
+import replay from '../geo/roof/ranking.json'
 import results from '../geo/roof/results.json'
 import assets from '../public/data/pack.json'
 
 export function Decisions({ t }: { t: Tile }) {
   const [message, set] = useState('')
   const [history, update] = useState<
-    { seq: number; verdict: string; finding: string | null; reason: string; created: number }[]
+    {
+      seq: number
+      enabled?: number
+      verdict: string
+      finding: string | null
+      reason: string
+      created: number
+    }[]
   >([])
   const [revision, seen] = useState(t.revision)
   const [saving, save] = useState(false)
@@ -36,8 +44,8 @@ export function Decisions({ t }: { t: Tile }) {
         <ol className="rulings">
           {history.map((d) => (
             <li key={d.seq}>
-              <strong>{d.finding ?? d.verdict}</strong> · {d.reason} ·{' '}
-              {new Date(d.created).toLocaleString()}
+              <strong>{d.finding ?? d.verdict}</strong> · {d.reason}{' '}
+              {d.enabled ? '· follow-up enabled' : ''} · {new Date(d.created).toLocaleString()}
             </li>
           ))}
         </ol>
@@ -61,6 +69,7 @@ export function Decisions({ t }: { t: Tile }) {
                   verdict: confirmed ? 'confirmed' : choice,
                   finding: confirmed ? choice : undefined,
                   reason: data.get('reason'),
+                  follow: choice === 'change' && data.has('follow'),
                 },
                 String(data.get('key')),
               )
@@ -101,6 +110,15 @@ export function Decisions({ t }: { t: Tile }) {
               <option value="unclear">Insufficient evidence</option>
             </select>
           </label>
+          {t.mark?.year === 'after' && t.computeId && (
+            <label className="follow">
+              <input type="checkbox" name="follow" defaultChecked={t.follow} />
+              Use this 2025 correction to guide new assignments
+              <small>
+                Experimental. Only applies to confirmed changes. Clear and save to remove this influence.
+              </small>
+            </label>
+          )}
           <input
             aria-label="Curator key"
             placeholder="Curator key"
@@ -216,6 +234,7 @@ export function Evidence() {
         {object.predicted} proposed regions. A match requires at least 50% intersection over union.
         Merged roofs and small fragments can distort individual building counts.
       </p>
+      <Replay />
       <h2>
         <ShieldCheck size={22} /> Inspect an evidence snapshot
       </h2>
@@ -293,6 +312,68 @@ export function Evidence() {
         }}
       />
       <p role="status">{summary}</p>
+    </section>
+  )
+}
+
+function Replay() {
+  const [on, toggle] = useState(false)
+  const [budget, setBudget] = useState<'next20' | 'next50'>('next50')
+  const { example, results } = replay
+  const policies = [
+    ['Density', results.density],
+    ['Follow-up', results.assisted],
+    ['Uncertainty', results.u],
+    ['Random', results.random],
+  ] as const
+  const best = Math.max(...policies.map(([, r]) => r[budget]))
+  return (
+    <section className="priorities replay">
+      <h2>Which cells should we review first?</h2>
+      <p>
+        Average missed reference buildings found in the next{' '}
+        <select
+          aria-label="Inspection budget"
+          value={budget}
+          onChange={(e) => setBudget(e.target.value === 'next20' ? 'next20' : 'next50')}
+        >
+          <option value="next20">20 inspections</option>
+          <option value="next50">50 inspections</option>
+        </select>
+      </p>
+      {policies.map(([name, r]) => (
+        <div className="yieldRow" key={name}>
+          <span>{name}</span>
+          <i style={{ width: (100 * r[budget]) / best + '%' }} />
+          <strong>{r[budget].toFixed(1)}</strong>
+        </div>
+      ))}
+      <p>
+        Simulation using {replay.cells} cells from four 2020–21 blocks. Each method starts with the same{' '}
+        {replay.seeds} possible corrections, one per run, with {replay.repeats} draws each. Density led
+        at both budgets. Volunteer speed and historical changes remain unmeasured.
+      </p>
+      <h3>Try a correction</h3>
+      <p>
+        Example from test block {example.block}. The reference contains a missed building in{' '}
+        {label(example.trigger)}. See how using it changes the next three priorities without affecting
+        live assignments.
+      </p>
+      <button className="button" aria-pressed={on} onClick={() => toggle(!on)}>
+        {on ? 'Undo example' : 'Apply example correction'}
+      </button>
+      <div className="picks" aria-live="polite">
+        {example.rows
+          .toSorted((a, b) => (on ? a.rank - b.rank : a.baseRank - b.baseRank))
+          .slice(0, 3)
+          .map((r) => (
+            <article key={r.tile}>
+              <strong>{label(r.tile)}</strong>
+              <span>{on ? '#' + r.baseRank + ' → #' + r.rank : 'Rank ' + r.baseRank}</span>
+              <span>{on ? r.similarity + '% similar' : r.density + '% roof cover'}</span>
+            </article>
+          ))}
+      </div>
     </section>
   )
 }

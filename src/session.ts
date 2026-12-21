@@ -5,6 +5,16 @@ export type Vote = 'same' | 'change' | 'unsure' | 'skip'
 export type Task = { id: string; tile: number; expires: number }
 export type Mark = { x: number; y: number; year: 'before' | 'after' }
 export type Tile = {
+  follow?: boolean
+  priority?: {
+    source?: number
+    density: number
+    gap: number
+    similarity?: number
+    score: number
+    baseRank: number
+    rank: number
+  }
   mark?: Mark
   computeId?: string
   revision?: number
@@ -29,6 +39,7 @@ export type Snapshot = {
   seeds: number[]
   open: Record<Mode, number>
   quarantined: number
+  ranking: { version: string; policy: string; sources: number[]; auditNext: boolean; revision: number }
   related: number[]
   reviewOrder: number[]
 }

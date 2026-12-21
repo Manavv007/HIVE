@@ -1,14 +1,14 @@
 # HIVE pilot verification
 
-20 December 2026 · Local research build · Node 24.24.0 · Headless Chromium 158.0.8127.0
+21 December 2026 · Local research build · Node 24.24.0 · Headless Chromium 158.0.8127.0
 
 ## Checks executed
 
 | Check | Result |
 |---|---|
 | Production build | TypeScript check, Vite bundle and all three Cognizant network builds succeeded. Generative CRUSE UI is deliberately disabled. |
-| Node tests | Thirteen passed, including last-cell recovery, cross-cell boundaries, masks, expiry, replay, 1,000 duplicate attempts, quarantine, adjudication, undo and skipped work. |
-| Browser tests | Fifteen passed, including a lost acknowledgement, offline snapshot validation, a three-context disconnection, timeouts, CPU fallback, corrupted assets, cache recovery, two browser workers, candidate export, overlay isolation, review-only download isolation, mobile viewport, curator gate, tab visibility, host embed and approved or declined peer composition. |
+| Node tests | Seventeen passed, including last-cell recovery, cross-cell boundaries, masks, expiry, replay, 1,000 duplicate attempts, quarantine, adjudication, undo and skipped work. |
+| Browser tests | Fifteen passed, including cross-window priority changes and undo, a lost acknowledgement, offline snapshot validation, a three-context disconnection, timeouts, CPU fallback, corrupted assets, cache recovery, two browser workers, candidate export, overlay isolation, review-only download isolation, mobile viewport, curator gate, tab visibility, host embed and approved or declined peer composition. |
 | Official scripted conformance | Local pass for mission, host and evidence. HTTP warning on all three. Page model check skipped. |
 | Data | The preparation script checked source hashes, CRS and geographic extents. All 48 browser results passed the numerical tolerance check in each timing run. The [separate matched-year benchmark](../geo/roof/README.md) also passed with zero different mask pixels in Chromium. |
 | Export | [Independent replay and QGIS](evidence.md) checked 545 proposal polygons, one test review area and one pin. Geometric validity alone cannot verify what changed. |
