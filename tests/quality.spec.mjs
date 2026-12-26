@@ -158,7 +158,7 @@ test('publisher redirect cannot forward the lookup to another origin', async ({ 
       }),
     )
     await page.goto('http://localhost:4174/starter.html')
-    await page.getByRole('button', { name: 'Check availability' }).click()
+    await page.getByRole('button', { name: 'View open tasks' }).click()
     await expect(page.getByRole('status')).toHaveText(/Could not reach/, { timeout: 9000 })
     expect(contacted).toBe(true)
     expect(forwarded).toBe(false)

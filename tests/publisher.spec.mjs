@@ -15,7 +15,7 @@ test('clean host changes publishers without sharing context or starting work', a
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(host + '/starter.html?private=private-sentinel')
   const select = page.getByRole('combobox'),
-    check = page.getByRole('button', { name: 'Check availability' })
+    check = page.getByRole('button', { name: 'View open tasks' })
   await expect(select).toBeEnabled()
   expect(traffic).toHaveLength(0)
   await select.selectOption('mission')
@@ -80,7 +80,7 @@ test('host refuses stale reports, wrong releases, empty queues and unaffordable 
     [{ open: { review: 0, compute: 0 } }, /No tasks/],
   ]) {
     report = body
-    await page.getByRole('button', { name: 'Check availability' }).click()
+    await page.getByRole('button', { name: 'View open tasks' }).click()
     await expect(page.getByRole('status')).toHaveText(message)
     await expect(page.getByText('Open image review')).toBeHidden()
   }
@@ -98,7 +98,7 @@ test('untrusted publisher never gets contacted', async ({ page }) => {
   })
   await page.goto(host + '/starter.html')
   await expect(page.getByRole('status')).toHaveText(/untrusted/)
-  await expect(page.getByRole('button', { name: 'Check availability' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'View open tasks' })).toBeDisabled()
   expect(contacted).toBe(false)
 })
 
@@ -122,10 +122,10 @@ test('an old publisher cannot restore its proposal after a switch', async ({ pag
   await page.goto(host + '/starter.html')
   const picker = page.getByRole('combobox')
   await picker.selectOption('mission')
-  await page.getByRole('button', { name: 'Check availability' }).click()
+  await page.getByRole('button', { name: 'View open tasks' }).click()
   await started
   await picker.selectOption('field')
-  await page.getByRole('button', { name: 'Check availability' }).click()
+  await page.getByRole('button', { name: 'View open tasks' }).click()
   const open = page.getByText('Open image review')
   await expect(open).toHaveAttribute('href', /^http:\/\/localhost:4176/)
   finish()
