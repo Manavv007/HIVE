@@ -1,12 +1,13 @@
+import { production, origins, release, paused } from './release.mjs'
 import { createGzip } from 'node:zlib'
-import { createServer } from 'node:http'
+import { listen } from './listeners.mjs'
 import { existsSync, statSync, createReadStream, mkdirSync } from 'node:fs'
 import { extname } from 'node:path'
 import { loadPack, Publisher } from './publisher.mjs'
 import { Queue, demand } from './queue.mjs'
 const port = Number(process.env.PORT || 4173)
 const bind = '127.0.0.1'
-mkdirSync('.local', { recursive: true })
+if (!production) mkdirSync('.local', { recursive: true })
 const queue = new Queue(process.env.HIVE_DB || '.local/pilot-v3.sqlite')
 const fieldPack = loadPack('dist/sites/field/release')
 const field = new Publisher(
@@ -29,6 +30,7 @@ const types = {
   mjs: 'text/javascript',
   css: 'text/css',
   json: 'application/json',
+  txt: 'text/plain; charset=utf-8',
   svg: 'image/svg+xml',
   wasm: 'application/wasm',
   webp: 'image/webp',
@@ -44,6 +46,7 @@ function serve(role, req, res) {
   )
   demand(!path.includes('//'), 'Non-canonical URL', 404)
   const name = path === '/' ? '/index.html' : path
+  if (name.startsWith('/runtime/') && paused('chat-off')) demand(false, 'Chat disabled', 503)
   const site = 'dist/sites/' + role + name
   const file = existsSync(site) ? site : 'dist' + name
   demand(existsSync(file) && statSync(file).isFile(), 'Not found', 404)
@@ -76,12 +79,25 @@ function serve(role, req, res) {
   input.pipe(res)
 }
 const buckets = new Map()
+const stats = pages.map(() => ({ requests: 0, rejected: 0, errors: 0, latencies: [] }))
+
 setInterval(() => {
   buckets.clear()
   queue.clean()
 }, 60000).unref()
 for (const [i, role] of pages.entries()) {
-  createServer(async (req, res) => {
+  listen(i, port + i, bind, role, async (req, res) => {
+    const metrics = stats[i],
+      start = performance.now()
+    res.once('finish', () => {
+      metrics.requests++
+      if (res.statusCode >= 500) metrics.errors++
+      else if (res.statusCode >= 400) metrics.rejected++
+      if (req.url !== '/api/events') {
+        metrics.latencies.push(Math.ceil(performance.now() - start))
+        if (metrics.latencies.length > 1000) metrics.latencies.shift()
+      }
+    })
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
@@ -91,11 +107,34 @@ for (const [i, role] of pages.entries()) {
     }
     try {
       demand(
-        ['localhost', '127.0.0.1'].some((host) => req.headers.host === host + ':' + (port + i)),
+        production
+          ? req.headers.host === new URL(origins[i]).host && req.headers['x-forwarded-proto'] === 'https'
+          : ['localhost', '127.0.0.1'].some((host) => req.headers.host === host + ':' + (port + i)),
         'Unrecognized local host',
         403,
       )
       const path = req.url
+      if (path === '/api/health' && req.method === 'GET') {
+        const { latencies, ...counts } = metrics
+        return json({
+          role,
+          commit: release.commit,
+          built: release.built,
+          asOf: new Date().toISOString(),
+          paused: paused('pause'),
+          frozen: paused('freeze'),
+          ...counts,
+          p95ms: latencies.toSorted((a, b) => a - b)[Math.ceil(latencies.length * 0.95) - 1] ?? null,
+          open: role === 'mission' ? queue.state().open : role === 'field' ? field.state().open : null,
+        })
+      }
+      if (
+        ['/api/export', '/api/points', '/api/candidates', '/api/observations', '/api/audit'].includes(
+          path,
+        )
+      )
+        demand(!paused('freeze'), 'Exports frozen', 503)
+
       demand(['GET', 'POST'].includes(req.method), 'Method not allowed', 405)
       if (req.method === 'GET' && !path.startsWith('/api/')) return serve(role, req, res)
       const second = role === 'field'
@@ -134,12 +173,14 @@ for (const [i, role] of pages.entries()) {
         return
       }
       demand(
-        req.headers.origin === 'http://' + req.headers.host &&
+        req.headers.origin === (production ? origins[i] : 'http://' + req.headers.host) &&
           req.headers['content-type'] === 'application/json',
         'Origin or type refused',
         403,
       )
-      const ip = req.socket.remoteAddress,
+      const ip = production
+          ? (req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()
+          : req.socket.remoteAddress,
         n = (buckets.get(ip) || 0) + 1
       buckets.set(ip, n)
       demand(n < 500 || path === '/api/stop', 'Too many requests', 429)
@@ -155,6 +196,8 @@ for (const [i, role] of pages.entries()) {
         demand(false, 'Invalid JSON')
       }
       demand(b && typeof b === 'object', 'Expected object')
+      if (path === '/api/session' || (second && b.action === 'start'))
+        demand(!paused('pause'), 'New sessions paused', 503)
       if (second) {
         demand(path === '/api/review', 'Unknown API', 404)
         return json(field.submit(b))
@@ -188,5 +231,5 @@ for (const [i, role] of pages.entries()) {
       if (!e.status) console.error(e.message)
       if (!res.headersSent) json({ error: e.status ? e.message : 'Internal failure' }, e.status || 500)
     }
-  }).listen(port + i, bind, () => console.log(role, 'http://localhost:' + (port + i)))
+  })
 }

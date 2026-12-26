@@ -7,13 +7,16 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/agents.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/agents.mjs && node scripts/release.mjs",
     "dev": "npm run build && npm start",
     "start": "node server/start.mjs",
     "test": "node --test tests/*.test.mjs",
     "e2e": "playwright test",
+    "release:check": "node scripts/smoke.mjs",
+    "backup": "node scripts/backup.mjs",
     "publisher:check": "node scripts/publisher.mjs",
-    "check:agents": "node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only"
+    "check:agents": "node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

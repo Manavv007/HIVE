@@ -1,0 +1,18 @@
+HIVE
+The Apache License 2.0 applies to original HIVE software. It does not
+relicense imagery, data, derived model assets, dependencies or trademarks.
+
+Cognizant AI Labs agentic-web runtime, Apache License 2.0, revision
+588a6b150af31d513a3a8df1be2349d51eabeb58. Upstream notices accompany the build.
+See /notices.txt for installed runtime dependencies and their licence texts.
+
+Christchurch imagery and derived assets, CC BY 4.0. Christchurch City Council
+and AAM NZ, Environment Canterbury and Aerial Surveys via Toitu Te Whenua LINZ.
+Training imagery by Landpro for Environment Canterbury. NZ Building Outlines
+copyright Crown, Land Information New Zealand. See geo/README.md and
+geo/roof/README.md for exact dates, credits, transformations and sources.
+
+Pointe-Noire image derivative, CC BY 4.0. Open Cities AI Challenge, Open Cities
+Africa / GFDRR, Tier 1 f49f31. Cropped and compressed. See examples/publisher.
+https://creativecommons.org/licenses/by/4.0/
+No endorsement or operational fitness is implied.
