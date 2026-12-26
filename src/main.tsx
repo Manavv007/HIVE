@@ -28,13 +28,21 @@ import { Session, label, post, type Mode, type Tile, type Snapshot, type Progres
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 
-const { role, links, localInference } = await import(/* @vite-ignore */ String('/config.js'))
 const params = new URLSearchParams(location.search)
 const requestedTime = Number(params.get('seconds'))
 const requestedBudget = Number(params.get('mb'))
 const reviewOnly = params.has('mb') && requestedBudget !== 50
+// Start the module alongside config. Browser load now accounts for the panel
+// download while the rest of the app can render independently.
+if (!reviewOnly) {
+  const runtime = document.createElement('script')
+  runtime.type = 'module'
+  runtime.src = '/runtime/index.js'
+  document.head.append(runtime)
+}
+const { role, links, localInference } = await import(/* @vite-ignore */ String('/config.js'))
 const mission = role === 'mission'
-function Assistant() {
+function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
   const [status, set] = useState('Loading browser agents…')
   useEffect(() => {
     let mounted = true
@@ -45,6 +53,12 @@ function Assistant() {
           originUrl: location.origin,
           sandboxWorkerUrl: location.origin + '/runtime/sandbox-worker.js',
         })
+        if (!mounted) return
+        // The reference runtime owns provider selection and key saving.
+        for (const id of ['key', 'apply', 'input', 'send']) {
+          if (!document.querySelector('#agent-app #ns-' + id)) throw Error('Missing agent control')
+        }
+        onReady(true)
         const log = document.getElementById('ns-msgs')
         if (log) {
           log.tabIndex = 0
@@ -956,6 +970,7 @@ function OtherSite() {
 }
 function App() {
   const [share, toggle] = useState(false)
+  const [ready, setReady] = useState(false)
   const [chat, enable] = useState(!reviewOnly)
   return (
     <>
@@ -974,10 +989,16 @@ function App() {
                   ? 'Image review'
                   : 'Evidence'}
           </span>
-          <a className="text" href="#assistant" onClick={() => enable(true)}>
-            <MessageCircle size={17} />
-            Ask HIVE
-          </a>
+          {chat && !ready ? (
+            <span className="text" role="status">
+              Agent setup
+            </span>
+          ) : (
+            <a className="text" href="#assistant" onClick={() => enable(true)}>
+              <MessageCircle size={17} />
+              Ask HIVE
+            </a>
+          )}
           {mission && (
             <button className="invite" onClick={() => toggle(true)}>
               <QrCode size={17} />
@@ -1000,7 +1021,7 @@ function App() {
         ) : (
           <OtherSite />
         )}
-        {chat && <Assistant />}
+        {chat && <Assistant onReady={setReady} />}
       </main>
       <footer>
         {role === 'field' ? 'HIVE / Field study 02' : 'HIVE / Field study 01'}{' '}

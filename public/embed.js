@@ -46,7 +46,7 @@ class MissionFinder extends HTMLElement {
    button:disabled{opacity:.55} [hidden]{display:none}p{margin:12px 0}p:empty{margin:0}
    </style><section><label>Mission publisher<select disabled></select></label><small></small>
    <p>One minute · 5 MB available · No GPU needed</p>
-   <button type="button" disabled>Check availability</button>
+   <button type="button" disabled>View open tasks</button>
    <p role="status" aria-live="polite"></p><a hidden rel="noopener noreferrer" referrerpolicy="no-referrer">Open image review</a></section>`
     const q = (s) => root.querySelector(s),
       select = q('select'),
@@ -93,7 +93,7 @@ class MissionFinder extends HTMLElement {
         reset()
         const { origin } = publishers[select.value]
         q('small').textContent =
-          'Check availability sends a request to ' +
+          'Selecting “View open tasks” contacts ' +
           origin +
           ' for public counts only. No tasks start here.'
         button.disabled = false
