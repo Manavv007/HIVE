@@ -1,0 +1,20 @@
+[Unit]
+Description=HIVE mission coordinator
+After=network.target
+
+[Service]
+User=hive
+WorkingDirectory=/opt/hive/current
+EnvironmentFile=/etc/hive/server.env
+Environment=HIVE_PUBLIC=1
+ExecStart=/usr/bin/node server/start.mjs
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hive
+
+[Install]
+WantedBy=multi-user.target

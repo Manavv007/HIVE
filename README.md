@@ -1,5 +1,7 @@
 # HIVE
 
+[Run a temporary public demo or prepare a permanent release](docs/release.md) · [Software licence](LICENSE) · [Third-party credits](NOTICE)
+
 **Give a minute to help a mapper find what changed.** Compare two Christchurch aerial surveys yourself or let an opt-in browser worker rank areas for review. Inspect the evidence behind each 60 m cell. Export curator-confirmed areas to GeoJSON.
 
 This is a runnable, local research pilot for the Open Agentic Web Challenge. The sample covers 48 cells over 0.1728 km² with real 2015–16 and 2025 images. A browser worker detects roof pixels in both surveys. Inspect candidate outlines separately from the areas a curator approves. No live emergency decisions or external map edits are made.

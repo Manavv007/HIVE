@@ -528,11 +528,10 @@ function Mission() {
     if (active !== undefined && innerWidth < 881) panel.current?.scrollIntoView({ block: 'nearest' })
   }, [active])
   useEffect(() => {
-    const events = new EventSource('/api/events')
-    events.onmessage = (e) => {
+    const receive = (data: string) => {
       let snapshot: Snapshot
       try {
-        snapshot = JSON.parse(e.data)
+        snapshot = JSON.parse(data)
         if (snapshot.tiles.length !== 48 || !snapshot.open || !Array.isArray(snapshot.active))
           throw Error()
       } catch {
@@ -543,7 +542,26 @@ function Mission() {
       run.current?.wake(snapshot)
       connect(true)
     }
-    events.onerror = () => connect(false)
+    const polling =
+      location.hostname.endsWith('.trycloudflare.com') || import.meta.env.VITE_HIVE_POLL === '1'
+    const events = polling ? null : new EventSource('/api/events')
+    let closed = false,
+      timer: number
+    async function poll() {
+      try {
+        const r = await fetch('/api/state', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+        if (!r.ok) throw Error()
+        const data = await r.text()
+        if (!closed) receive(data)
+      } catch {
+        if (!closed) connect(false)
+      }
+      if (!closed) timer = window.setTimeout(poll, 2000)
+    }
+    if (events) {
+      events.onmessage = (e) => receive(e.data)
+      events.onerror = () => connect(false)
+    } else void poll()
     const stop = () => run.current?.stop('Stopped when the page was hidden or disconnected')
     const visibility = () => {
       if (document.hidden) stop()
@@ -552,7 +570,9 @@ function Mission() {
     window.addEventListener('offline', stop)
     window.addEventListener('pagehide', stop)
     return () => {
-      events.close()
+      closed = true
+      clearTimeout(timer)
+      events?.close()
       stop()
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('offline', stop)
@@ -983,6 +1003,7 @@ function App() {
         <a href={links.host}>Host</a>
         <a href={links.evidence}>{role === 'field' ? 'Christchurch evidence' : 'Evidence'}</a>
         <a href="/agent-manifest.json">Manifest</a>
+        <a href="/notices.txt">Notices</a>
       </footer>
       {share && <Share close={() => toggle(false)} />}
     </>
