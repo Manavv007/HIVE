@@ -13,12 +13,17 @@ This publishes four sites on random HTTPS addresses through Cloudflare. Anyone w
 
 Wait for the Open line. Check the starter URL in a private window on a second device before sharing. Keep the laptop awake and online. Press Ctrl+C to stop sharing and confirm the URLs stop responding. Local copies remain in the printed directory. Run npm run dev to rebuild for localhost. Quick Tunnels have no uptime guarantee, no stable URL and no event streams. The mission polls every two seconds instead. If setup fails, check cloudflared on PATH, network restrictions and existing .cloudflared/config.yaml. Use the local walkthrough for recording if tunnels are unavailable. Do not submit a temporary link as permanent hosting.
 
-## Three-minute walkthrough
+## Submission walkthrough (110 seconds)
 
-1. **0–45 s** Open the host starter, check availability and choose image review. Explain the 48-cell sample and inspect both survey dates. Show how to decline participation.
-2. **45–100 s** Start reviewing, mark an ambiguous example unsure and stop. Use another window to opt into browser computation. Watch queue changes. A predicted roof is a candidate for human inspection.
-3. **100–150 s** Use the [evidence walkthrough](evidence.md) with a previously approved sample. Explain how the curator controls publication and why an unmatched roof alone cannot establish change. Label any recorded results.
-4. **150–180 s** Show the [second publisher](../examples/publisher/README.md) and its independent observations. End with [measured limitations](../geo/roof/README.md).
+Use your own English narration over a real browser recording. Keep chat keys, private tabs, third-party branding and unlicensed material out of frame. Include image credits in the video and description.
+
+1. **0–15 s** Show two aerial surveys. Explain why a mapper needs help choosing where to look first.
+2. **15–45 s** On the host ask the guide what fits 5 MB without a GPU. Show the named peer, explicit permission and a real queue response. Record this only after live inference succeeds.
+3. **45–75 s** Open image review, compare both dates, submit a genuine observation or mark it unsure, then stop. Show the receipt. Do not present a prediction as verified change.
+4. **75–95 s** Inspect the [evidence](evidence.md). Explain the role of human confirmation and the limits of the 48-cell sample.
+5. **95–110 s** Switch [publisher](../examples/publisher/README.md) and show how a second organisation can offer work without taking the visitor’s private chat history.
+
+See [submission checks and free hosting](judging.md) before recording.
 
 ## Persistent deployment on an existing Linux server
 

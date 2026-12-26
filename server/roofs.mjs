@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
+import expected from '#masks'
+export { expected }
 import { contours } from 'd3-contour'
 import grid from './reference.json' with { type: 'json' }
 
-export const expected = JSON.parse(gunzipSync(readFileSync(new URL('./masks.json.gz', import.meta.url))))
 const dates = ['before', 'after']
 const byte = (n) => Number.isInteger(n) && n >= 0 && n <= 255
 const vector = (a, n) => Array.isArray(a) && a.length === n && a.every(byte)
