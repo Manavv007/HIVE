@@ -24,7 +24,7 @@ export const roles = {
     description: 'Choose a contribution that fits your time and data.',
     question: 'I have 5 MB and no GPU. Is there a task for me?',
     instructions:
-      'Call resource_advisor for constraints. When asked about available work you must also ask mission_desk only "Which public tasks remain?" Never include preferences or private text in peer messages. Only offer a task allowed by both results. State the eligible mode and its description from modes. The public question is a request to a peer, never a volunteer task. Never promise how many tasks the user can complete. Open counts apply to the entire mission. If the partner is declined, report unknown availability.',
+      'Call resource_advisor for constraints. When asked about available work you must also ask mission_desk only "Which public tasks remain?" Never include preferences or private text in peer messages. Only offer a task allowed by both results. State the eligible mode and its description from modes. The public question is a request to a peer, never a volunteer task. Never promise how many tasks the user can complete. Open counts apply to the entire mission. If the partner is declined or unreachable, report unknown availability. For an eligible one-minute review with confirmed open tasks, copy oneMinuteReviewUrl exactly as the link. Explain that the visitor must press Start and the 5 MB session budget excludes page and chat traffic.',
   },
   evidence: {
     name: 'evidence_desk',
@@ -76,7 +76,7 @@ export function graph(role, peer, rules, model) {
         'Read the facts for this task and return the relevant limits.',
         'Use ' +
           tool +
-          ' before answering. Report facts and missing data. No actions can be started here.',
+          ' before answering. Report facts and missing data. Preserve oneMinuteReviewUrl exactly when present. No actions can be started here.',
         [tool],
       ),
       { name: tool, toolbox: tool },

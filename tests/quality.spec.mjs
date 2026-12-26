@@ -166,3 +166,35 @@ test('publisher redirect cannot forward the lookup to another origin', async ({ 
     server.close()
   }
 })
+
+test('one-minute review link respects the budget and never starts work', async ({ page }) => {
+  await page.goto('http://localhost:4174/')
+  const links = await page.evaluate(async () => {
+    const { registerActions } = await import('/actions.js')
+    let tool
+    registerActions({
+      register(action) {
+        tool = action
+      },
+    })
+    return Promise.all([4, 5].map(async (mb) => (await tool.execute({ mb })).oneMinuteReviewUrl))
+  })
+  expect(links[0]).toBeFalsy()
+  const url = new URL(links[1])
+  expect(url.searchParams.get('mb')).toBe('5')
+  expect(url.searchParams.get('seconds')).toBe('60')
+  const field = process.env.HIVE_PUBLISHER === 'field'
+  expect(url.origin).toBe(field ? 'http://localhost:4176' : 'http://localhost:4173')
+  expect(url.searchParams.get('release')).toBe(
+    (await (await page.request.get('http://localhost:4174/publishers.json')).json()).publishers[
+      field ? 'field' : 'mission'
+    ].release,
+  )
+  const writes = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') writes.push(r.url())
+  })
+  await page.goto(url.href)
+  await expect(page.getByRole('button', { name: /Start reviewing|Start image review/i }).first()).toBeVisible()
+  expect(writes).toEqual([])
+})

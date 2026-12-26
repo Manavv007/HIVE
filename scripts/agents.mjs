@@ -59,7 +59,7 @@ for (const link of Object.values(links))
   if (new URL(link).origin !== link || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1):)/.test(link))
     throw Error('Use exact HTTPS origins or loopback for development')
 if (new Set(Object.values(links)).size !== 4) throw Error('Each site needs its own origin')
-const defaultByok = 'https://api.otari.ai/api/v1'
+const defaultByok = 'https://api.groq.com/openai/v1'
 const router = process.env.HIVE_ROUTER || defaultByok
 const local = /^http:\/\/(localhost|127\.0\.0\.1):/.test(router)
 const localInference = local && process.env.HIVE_LOCAL_MODEL === '1'
@@ -69,7 +69,7 @@ if (local && !localInference)
   )
 if (process.env.HIVE_LOCAL_MODEL === '1' && !local)
   throw Error('Local inference requires a loopback HIVE_ROUTER URL.')
-const model = process.env.HIVE_MODEL || 'alibaba/qwen3.8-flash'
+const model = process.env.HIVE_MODEL || 'openai/gpt-oss-120b'
 if (
   new URL(router).username ||
   new URL(router).password ||
@@ -82,6 +82,13 @@ if (!/^https:\/\//.test(router) && !/^http:\/\/(localhost|127\.0\.0\.1):/.test(r
 cpSync(base + '/runtime', 'dist/runtime', { recursive: true })
 copyFileSync(cache + '/LICENSE', 'dist/runtime/UPSTREAM-LICENSE')
 copyFileSync(base + '/templates/assistant.css', 'dist/assistant.css')
+const { pack, release, bytes: atlas } = loadPack(process.env.HIVE_PACK)
+const review = new URL('/', links[selected])
+review.search = new URLSearchParams({
+  mb: '5',
+  seconds: '60',
+  release: selected === 'field' ? release : 'christchurch-roof-v2',
+})
 for (const [role, r] of Object.entries(roles)) {
   const dir = 'dist/sites/' + role
   mkdir(dir + '/bridge')
@@ -132,7 +139,10 @@ for (const [role, r] of Object.entries(roles)) {
     'export const {role,links,callers,localInference} = ' +
       JSON.stringify({
         role,
-        links: role === 'host' ? { ...links, mission: links[selected], selected } : links,
+        links:
+          role === 'host'
+            ? { ...links, mission: links[selected], selected, reviewUrl: review.href }
+            : links,
         callers,
         localInference,
       }),
@@ -154,7 +164,6 @@ for (const [role, r] of Object.entries(roles)) {
   )
 }
 
-const { pack, release, bytes: atlas } = loadPack(process.env.HIVE_PACK)
 const publishers = {
   mission: {
     origin: links.mission,

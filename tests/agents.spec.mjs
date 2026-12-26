@@ -10,8 +10,9 @@ for (const allow of [false, true])
     page.on('request', (r) => {
       if (r.url().startsWith(publisher)) requests.push([r.url(), r.headers().authorization])
     })
-    await page.route('https://api.otari.ai/**', async (route) => {
-      const { messages, tools } = route.request().postDataJSON()
+    await page.route('https://api.groq.com/openai/v1/**', async (route) => {
+      const { messages, tools, model } = route.request().postDataJSON()
+      expect(model).toBe('openai/gpt-oss-120b')
       const names = tools.map((t) => t.function.name)
       calls.push({ messages, names })
       const seen = messages.some((m) => m.role === 'tool')

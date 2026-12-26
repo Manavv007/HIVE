@@ -23,6 +23,7 @@ export function registerActions(registry) {
       if (role === 'host' && links.selected === 'field')
         return {
           publisher: links.mission,
+          ...(args.mb >= 5 ? { oneMinuteReviewUrl: links.reviewUrl } : {}),
           durations: [60],
           reviewMB: 5,
           gpuRequired: false,
@@ -32,6 +33,7 @@ export function registerActions(registry) {
       if (role === 'host')
         return {
           publisher: links.mission,
+          ...(args.mb >= 5 ? { oneMinuteReviewUrl: links.reviewUrl } : {}),
           reviewMB: 5,
           computeMB: 50,
           durations: [30, 60, 180],
