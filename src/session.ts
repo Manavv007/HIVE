@@ -46,6 +46,7 @@ export type Snapshot = {
 export async function post(path: string, body: object, key?: string, signal?: AbortSignal) {
   const r = await fetch('/api/' + path, {
     method: 'POST',
+    redirect: 'error',
     signal,
     keepalive: path === 'stop',
     headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
@@ -199,6 +200,12 @@ export class Session {
         ack = await write()
       }
       if (!this.live()) return
+      if (
+        ack?.id !== task.id ||
+        ack.tile !== task.tile ||
+        !(value === 'skip' ? ack.status === 'skipped' : ['recorded', 'quarantined'].includes(ack.status))
+      )
+        return this.stop('Receipt unknown. Check mission activity.')
       if (ack.status === 'quarantined')
         return this.stop('Scores differed from the CPU reference. Result quarantined.')
       if (value === 'skip') return this.stop('Skipped and released')

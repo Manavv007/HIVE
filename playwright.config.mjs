@@ -4,6 +4,7 @@ export default defineConfig({
   testMatch: '*.spec.mjs',
   workers: 1,
   use: {
+    browserName: process.env.HIVE_BROWSER || 'chromium',
     baseURL: 'http://localhost:4173',
     launchOptions: { executablePath: process.env.CHROME_PATH || undefined },
   },

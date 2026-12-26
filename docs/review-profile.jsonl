@@ -1,0 +1,10 @@
+{"run":1,"cache":"cold","ms":1394,"bytes":617711}
+{"run":1,"cache":"repeat","ms":1369,"bytes":617711}
+{"run":2,"cache":"cold","ms":1395,"bytes":617711}
+{"run":2,"cache":"repeat","ms":1370,"bytes":617710}
+{"run":3,"cache":"cold","ms":1381,"bytes":617710}
+{"run":3,"cache":"repeat","ms":1363,"bytes":617711}
+{"run":4,"cache":"cold","ms":1376,"bytes":617711}
+{"run":4,"cache":"repeat","ms":1364,"bytes":617711}
+{"run":5,"cache":"cold","ms":1395,"bytes":617710}
+{"run":5,"cache":"repeat","ms":1363,"bytes":617710}
