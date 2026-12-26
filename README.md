@@ -16,6 +16,8 @@ The [equal-budget replay](docs/ranking.md#equal-budget-replay) compared four rev
 
 [Run the publisher starter](examples/publisher/README.md) to compare two queues on a plain HTML site. The second publisher uses a 2019 Open Cities image of Pointe-Noire for roof visibility review. Its observations stay separate from the Christchurch change survey.
 
+[Phase 8 verification and volunteer study protocol](docs/phase-8.md) covers review load time, keyboard navigation, browser coverage and remaining field tests.
+
 ## Run locally
 
 Use Node.js 24, npm and curl on the PATH. The first build downloads the pinned Cognizant runtime archive and verifies its digest. Python is optional for model evaluation, data preparation and independent verification. No cloud account or inference key is required for the survey.

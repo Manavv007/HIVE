@@ -1,3 +1,4 @@
+import { createGzip } from 'node:zlib'
 import { createServer } from 'node:http'
 import { existsSync, statSync, createReadStream, mkdirSync } from 'node:fs'
 import { extname } from 'node:path'
@@ -54,7 +55,25 @@ function serve(role, req, res) {
   if (type === 'application/json' || name.endsWith('.hocon'))
     res.setHeader('Access-Control-Allow-Origin', '*')
   if (type === 'text/html' && !name.startsWith('/bridge/')) res.setHeader('X-Frame-Options', 'DENY')
-  createReadStream(file).pipe(res)
+  if (type === 'text/html') {
+    const peer =
+      role === 'evidence' ? process.env.MISSION_ORIGIN || 'http://localhost:' + port : hostOrigin
+    const ancestors = name === '/bridge/action-bridge.html' && role !== 'host' ? peer : "'none'"
+    res.setHeader(
+      'Content-Security-Policy',
+      `base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors ${ancestors}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:`,
+    )
+  }
+  const input = createReadStream(file)
+  if (['js', 'css', 'html', 'json'].includes(extname(file).slice(1))) {
+    res.setHeader('Vary', 'Accept-Encoding')
+    if (req.headers['accept-encoding']?.split(',').some((v) => v.trim() === 'gzip')) {
+      res.setHeader('Content-Encoding', 'gzip')
+      input.pipe(createGzip({ level: 3 })).pipe(res)
+      return
+    }
+  }
+  input.pipe(res)
 }
 const buckets = new Map()
 setInterval(() => {

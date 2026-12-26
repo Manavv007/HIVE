@@ -32,7 +32,7 @@ const { role, links, localInference } = await import(/* @vite-ignore */ String('
 const params = new URLSearchParams(location.search)
 const requestedTime = Number(params.get('seconds'))
 const requestedBudget = Number(params.get('mb'))
-const reviewOnly = requestedBudget === 5
+const reviewOnly = params.has('mb') && requestedBudget !== 50
 const mission = role === 'mission'
 function Assistant() {
   const [status, set] = useState('Loading browser agents…')
@@ -45,6 +45,12 @@ function Assistant() {
           originUrl: location.origin,
           sandboxWorkerUrl: location.origin + '/runtime/sandbox-worker.js',
         })
+        const log = document.getElementById('ns-msgs')
+        if (log) {
+          log.tabIndex = 0
+          log.setAttribute('aria-label', 'Conversation')
+          log.setAttribute('role', 'log')
+        }
         set('Browser agents ready')
       })
       .catch(() => set('Agent runtime unavailable. Direct participation still works.'))
@@ -86,7 +92,11 @@ function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
+    const opener = document.activeElement
     ref.current?.showModal()
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus()
+    }
   }, [])
   return (
     <dialog ref={ref} aria-label={title} onCancel={close}>
@@ -234,8 +244,15 @@ function ReviewTask({
   submit: Session['submit']
 }) {
   const [mark, pin] = useState<Mark>()
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [])
   return (
     <>
+      <h3 className="sr" tabIndex={-1} ref={heading}>
+        Review cell {label(tile)}. Compare both years.
+      </h3>
       <Pair tile={tile} mark={mark} onMark={pin} />
       <p>Has a roof appeared, disappeared or changed shape? Ignore trees and shadows.</p>
       {mark ? (
@@ -513,7 +530,15 @@ function Mission() {
   useEffect(() => {
     const events = new EventSource('/api/events')
     events.onmessage = (e) => {
-      const snapshot: Snapshot = JSON.parse(e.data)
+      let snapshot: Snapshot
+      try {
+        snapshot = JSON.parse(e.data)
+        if (snapshot.tiles.length !== 48 || !snapshot.open || !Array.isArray(snapshot.active))
+          throw Error()
+      } catch {
+        connect(false)
+        return
+      }
       set(snapshot)
       run.current?.wake(snapshot)
       connect(true)
@@ -740,6 +765,17 @@ function Mission() {
               disabled={blinded}
               onClick={() => view(t.tile)}
               title={label(t.tile)}
+              aria-description={
+                s?.active.some((a) => a.tile === t.tile)
+                  ? 'Active'
+                  : t.verdict === 'confirmed'
+                    ? 'Confirmed'
+                    : t.vote
+                      ? 'Reviewed'
+                      : t.score !== undefined
+                        ? 'Computed'
+                        : 'Open'
+              }
               aria-label={'View ' + label(t.tile)}
               className={
                 s?.active.some((a) => a.tile === t.tile)
@@ -752,7 +788,9 @@ function Mission() {
                         ? 'computed'
                         : ''
               }
-            />
+            >
+              {label(t.tile)}
+            </button>
           ))}
         </div>
         <div className="legend">
@@ -894,6 +932,7 @@ function OtherSite() {
 }
 function App() {
   const [share, toggle] = useState(false)
+  const [chat, enable] = useState(!reviewOnly)
   return (
     <>
       <header>
@@ -911,7 +950,7 @@ function App() {
                   ? 'Image review'
                   : 'Evidence'}
           </span>
-          <a className="text" href="#assistant">
+          <a className="text" href="#assistant" onClick={() => enable(true)}>
             <MessageCircle size={17} />
             Ask HIVE
           </a>
@@ -927,6 +966,8 @@ function App() {
         {mission ? (
           params.has('release') && params.get('release') !== 'christchurch-roof-v2' ? (
             <p>Mission changed. Return to the host for a fresh check.</p>
+          ) : params.has('mb') && (!Number.isFinite(requestedBudget) || requestedBudget < 5) ? (
+            <p>This session needs at least 5 MB. No work started.</p>
           ) : (
             <Mission />
           )
@@ -935,7 +976,7 @@ function App() {
         ) : (
           <OtherSite />
         )}
-        <Assistant />
+        {chat && <Assistant />}
       </main>
       <footer>
         {role === 'field' ? 'HIVE / Field study 02' : 'HIVE / Field study 01'}{' '}
