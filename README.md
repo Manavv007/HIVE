@@ -1,6 +1,6 @@
 # HIVE
 
-[Run a temporary public demo or prepare a permanent release](docs/release.md) · [Software licence](LICENSE) · [Third-party credits](NOTICE)
+[Free Workers hosting and submission checks](docs/judging.md) · [Temporary demos and server deployment](docs/release.md) · [Software licence](LICENSE) · [Third-party credits](NOTICE)
 
 **Give a minute to help a mapper find what changed.** Compare two Christchurch aerial surveys yourself or let an opt-in browser worker rank areas for review. Inspect the evidence behind each 60 m cell. Export curator-confirmed areas to GeoJSON.
 
@@ -94,7 +94,7 @@ npm run e2e
 node scripts/benchmark.mjs
 ```
 
-For an installed Chrome-compatible binary set `CHROME_PATH` for Playwright and the benchmark. For the Cognizant checker, keep HIVE running and run `npm run check:agents` in another terminal. To select the browser, append `-- --chrome /path/to/chrome`. Repeat the following for each of ports 4173, 4174 and 4175.
+For an installed Chrome-compatible binary set `CHROME_PATH` for Playwright and the benchmark. For the Cognizant checker, keep HIVE running and run `npm run check:agents` in another terminal. To select the browser, append `-- --chrome /path/to/chrome`. Repeat the following for each of ports 4173, 4174, 4175 and 4176.
 
 ```sh
 node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only

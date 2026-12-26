@@ -1,3 +1,4 @@
+import { command } from './commands.mjs'
 import { production, origins, release, paused } from './release.mjs'
 import { createGzip } from 'node:zlib'
 import { listen } from './listeners.mjs'
@@ -196,35 +197,16 @@ for (const [i, role] of pages.entries()) {
         demand(false, 'Invalid JSON')
       }
       demand(b && typeof b === 'object', 'Expected object')
-      if (path === '/api/session' || (second && b.action === 'start'))
-        demand(!paused('pause'), 'New sessions paused', 503)
-      if (second) {
-        demand(path === '/api/review', 'Unknown API', 404)
-        return json(field.submit(b))
-      }
-      const key = req.headers.authorization
-      let result
-      if (path === '/api/decide' || path === '/api/audit') {
-        demand(
-          process.env.CURATOR_KEY && key === 'Bearer ' + process.env.CURATOR_KEY,
-          'Curator access required',
-          403,
-        )
-        if (path === '/api/audit') return json(queue.audit())
-        demand(Number.isSafeInteger(b.revision), 'Decision revision required')
-        result = queue.decide(b)
-      } else if (path === '/api/session') result = queue.session(b)
-      else {
-        demand(key?.startsWith('Bearer '), 'Session required', 401)
-        const sid = key.slice(7)
-        if (path === '/api/stop') result = queue.stop(sid)
-        else if (path === '/api/lease') {
-          result = queue.lease(sid)
-          if (result.waiting) return json(result)
-          if (!result.empty) result.remainingMs = Math.max(0, result.expires - Date.now())
-        } else if (path === '/api/result') result = queue.submit(sid, b)
-        else demand(false, 'Unknown API', 404)
-      }
+      const result = command({
+        path,
+        b,
+        second,
+        key: req.headers.authorization,
+        queue,
+        field,
+        curator: process.env.CURATOR_KEY,
+        paused,
+      })
       json(result)
       publish()
     } catch (e) {

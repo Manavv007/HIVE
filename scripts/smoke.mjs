@@ -13,6 +13,9 @@ for (const role of roles) {
   assert.match(health.headers.get('cache-control'), /no-store/)
   const state = await health.json()
   assert.equal(state.role, role)
+  assert.match(state.commit, /^[0-9a-f]{40}$/)
+  assert.equal(state.paused, false)
+  assert.equal(state.frozen, false)
   commit ??= state.commit
   assert.equal(state.commit, commit)
   const home = await get('/')
@@ -21,7 +24,33 @@ for (const role of roles) {
   assert.equal(manifest.headers.get('access-control-allow-origin'), '*')
   const data = await manifest.json()
   assert.equal(data.llm_router.publisher_funded, false)
-  await get('/' + data.networks[0].hocon.replace(/^\.\//, ''))
+  assert.equal(data.llm_router.mock, false)
+  assert.equal(data.deployment.self_contained_runtime, true)
+  assert.ok(data.networks.length)
+  for (const network of data.networks) {
+    assert.match(network.hocon, /^\.\/[a-z0-9_-]+\.network\.json$/i)
+    const definition = await (await get(network.hocon.slice(1))).json()
+    assert.ok(definition.llm_config.model_name)
+  }
+  for (const path of ['/runtime/index.js', '/actions.js', '/embed.js']) {
+    const script = await get(path)
+    assert.match(script.headers.get('content-type'), /javascript/)
+    assert.ok((await script.text()).length)
+  }
+  const bridge = await get('/bridge/action-bridge.html')
+  const peer = role === 'evidence' ? process.env.MISSION_ORIGIN : process.env.HOST_ORIGIN
+  assert.ok(
+    bridge.headers
+      .get('content-security-policy')
+      .includes('frame-ancestors ' + (role === 'host' ? "'none'" : peer) + ';'),
+  )
+  if (role === 'mission' || role === 'field') {
+    const queue = await (await get('/api/state')).json()
+    assert.ok(
+      Object.values(queue.open).some((n) => n > 0),
+      role + ' has no remaining tasks',
+    )
+  }
   await get('/notices.txt')
   console.log(role, origin, state.commit, state.asOf)
 }

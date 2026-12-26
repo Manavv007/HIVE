@@ -16,7 +16,8 @@
     "backup": "node scripts/backup.mjs",
     "publisher:check": "node scripts/publisher.mjs",
     "check:agents": "node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "edge:build": "node scripts/edge.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -39,5 +40,15 @@
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
+  },
+  "imports": {
+    "#masks": {
+      "workerd": "./.edge/masks.json",
+      "default": "./server/masks.mjs"
+    },
+    "#sqlite": {
+      "workerd": "./edge/database.mjs",
+      "default": "./server/database.mjs"
+    }
   }
 }

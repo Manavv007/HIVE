@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync } from '#sqlite'
 
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 function requireThat(ok, message, status = 400) {
@@ -96,7 +96,7 @@ export class Publisher {
     this.pack = pack
     this.release = release
     this.now = clock
-    this.db = new DatabaseSync(file)
+    this.db = typeof file === 'string' ? new DatabaseSync(file) : file
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS reviews (release TEXT,tile INTEGER,token TEXT UNIQUE,expires INTEGER,vote TEXT,PRIMARY KEY(release,tile))',
     )
@@ -131,7 +131,7 @@ export class Publisher {
           'INSERT INTO reviews VALUES(?,?,?,?,NULL) ON CONFLICT(release,tile) DO UPDATE SET token=excluded.token, expires=excluded.expires WHERE vote IS NULL AND expires<=?',
         )
         .run(this.release, tile, token, expires, this.now())
-      requireThat(result.changes === 1, 'Already claimed', 409)
+      requireThat(result.changes > 0, 'Already claimed', 409)
       return { tile, token, expires }
     }
     const row = rows.find((r) => r.token === body.token)

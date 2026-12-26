@@ -548,6 +548,10 @@ function Mission() {
     let closed = false,
       timer: number
     async function poll() {
+      if (document.hidden) {
+        timer = window.setTimeout(poll, 2000)
+        return
+      }
       try {
         const r = await fetch('/api/state', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
         if (!r.ok) throw Error()

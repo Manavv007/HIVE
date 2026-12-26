@@ -1,7 +1,7 @@
 import { features, plan, version, auditDue } from './ranking.mjs'
 import assets from '../public/data/pack.json' with { type: 'json' }
 import { position, boundaries, describe, matches, similarity, valid } from './roofs.mjs'
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync } from '#sqlite'
 import { randomUUID } from 'node:crypto'
 import ref from './reference.json' with { type: 'json' }
 
@@ -31,7 +31,7 @@ export class Queue {
   constructor(file = ':memory:', clock = Date.now) {
     this.now = clock
     this.features = new Map()
-    this.db = new DatabaseSync(file)
+    this.db = typeof file === 'string' ? new DatabaseSync(file) : file
     this.db.exec(`
    PRAGMA journal_mode=WAL;
    CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY,mode TEXT,expires INTEGER);
@@ -70,6 +70,7 @@ export class Queue {
     return this.db.prepare(sql).run(...args)
   }
   atomic(f) {
+    if (this.db.transactionSync) return this.db.transactionSync(f)
     this.db.exec('BEGIN IMMEDIATE')
     try {
       const result = f()
