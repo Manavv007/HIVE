@@ -44,8 +44,6 @@ for (const [path, body] of Object.entries(unzipSync(bytes))) {
   mkdir(dest.slice(0, dest.lastIndexOf('/')))
   write(dest, body)
 }
-const { parseHocon } = await import('../' + base + '/runtime/hocon.js')
-const rules = parseHocon(read(base + '/templates/network.hocon', 'utf8')).commondefs.replacement_strings
 const port = Number(process.env.PORT || 4173)
 const selected = process.env.HIVE_PUBLISHER || 'mission'
 if (!['mission', 'field'].includes(selected)) throw Error('Unknown publisher')
@@ -97,7 +95,7 @@ for (const [role, r] of Object.entries(roles)) {
   const callers = role === 'host' ? [] : [role === 'evidence' ? links.mission : links.host]
   if (role === 'host' && selected === 'field')
     r.description = 'Check the budget for a one-minute visibility review.'
-  const network = graph(role, peer, rules, model)
+  const network = graph(role, peer, model)
   const json = (file, body) => write(dir + '/' + file, JSON.stringify(body, null, 2) + '\n')
   json(r.name + '.hocon', network)
   json('agent-manifest.json', {
