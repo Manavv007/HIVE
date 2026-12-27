@@ -47,3 +47,11 @@ The free plan can return errors at quota limits. A visible mission tab polls eve
 - Run the upstream checker on each public origin using `node .cache/cognizant/conformance/check_site.mjs https://hive-host.YOURLABEL.workers.dev/` with the approved provider setup. Check inference costs first. Record live default and user-selected model results separately. A scripted pass skips real inference.
 - Write an accurate feature description, include at least one current screenshot, and link a public YouTube [browser demonstration](release.md#submission-walkthrough-110-seconds) under two minutes with the entrant explaining it personally. Avoid AI narration, unauthorized music, logos and unrelated footage. Check the video in a private window.
 - For Otari use, supply the matching account email privately in Devpost and describe a real problem and improvement from testing. Do not fabricate feedback. Link the [reusable publisher starter](../examples/publisher/README.md) as community tooling.
+
+## Read-only partner checks
+
+After the Worker build and deployment, run `npm run edge:partners` from the same checkout. If Playwright is missing Chromium, run `npx playwright install chromium` once. Keep the generated .edge/build.json from the deployment. No Groq key is required.
+
+The four cases use the deployed engine with scripted router responses and programmatic consent. They verify that refusal prevents partner contact and approval returns queue data or benchmark evidence through the actual bridge. The browser blocks writes and only fulfills simulated Groq requests locally. This complements the official checker and does not verify real inference or the consent button UI.
+
+The host targets the mission origin by default. Field implements the same mission_desk interface on a separate origin. A name match alone does not authorize a call. Mission targets evidence_desk on the evidence origin. Do not aim the general local browser suite at public sites.
