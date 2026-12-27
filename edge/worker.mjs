@@ -1,3 +1,4 @@
+import { Guard } from '../server/guard.mjs'
 import { DurableObject } from 'cloudflare:workers'
 import build from '../.edge/build.json'
 import { Queue, demand } from '../server/queue.mjs'
@@ -6,37 +7,26 @@ import { command } from '../server/commands.mjs'
 import { DatabaseSync } from './database.mjs'
 
 const json = (body, status = 200, headers = {}) =>
-  Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } })
+  Response.json(body, {
+    status,
+    headers: {
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+      ...(status === 429 ? { 'retry-after': '60' } : {}),
+      ...headers,
+    },
+  })
 function error(e) {
   if (!e.status) console.error(e.message)
   return json({ error: e.status ? e.message : 'Internal failure' }, e.status || 500)
 }
-async function read(request, limit) {
-  demand(request.body, 'Missing body')
-  let raw = ''
-  const decoder = new TextDecoder()
-  let size = 0
-  for await (const bytes of request.body) {
-    size += bytes.length
-    demand(size <= limit, 'Body too large', 413)
-    raw += decoder.decode(bytes, { stream: true })
-  }
-  let b
-  try {
-    b = JSON.parse(raw + decoder.decode())
-  } catch {
-    demand(false, 'Invalid JSON')
-  }
-  demand(b && typeof b === 'object', 'Expected object')
-  return b
-}
-
 export class Coordinator extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
     const db = new DatabaseSync(ctx.storage)
     this.store = env.ROLE === 'field' ? new Publisher(build.field, db) : new Queue(db)
-    this.buckets = new Map()
+    this.guard = new Guard()
   }
   async fetch(request) {
     try {
@@ -83,16 +73,7 @@ export class Coordinator extends DurableObject {
         'Origin or type refused',
         403,
       )
-      const window = Math.floor(Date.now() / 60000)
-      if (this.minute !== window) {
-        this.minute = window
-        this.buckets.clear()
-      }
-      const ip = request.headers.get('cf-connecting-ip')
-      const count = (this.buckets.get(ip) || 0) + 1
-      this.buckets.set(ip, count)
-      demand(count < 500 || path === '/api/stop', 'Too many requests', 429)
-      const b = await read(request, path === '/api/result' ? 7168 : 2048)
+      const b = await this.guard.read(request.headers.get('cf-connecting-ip'), path, request.body)
       return json(
         command({
           path,
