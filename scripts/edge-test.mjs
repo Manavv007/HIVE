@@ -41,6 +41,10 @@ for (const role of roles) {
 }
 assert.equal((await api('mission', '/api/session', {}, null, links.field)).status, 403)
 assert.equal((await api('mission', '/api/decide', {})).status, 403)
+const invalid = await api('mission', '/api/session', { mode: 'é'.repeat(1024) })
+assert.equal(invalid.status, 413)
+assert.equal(invalid.headers.get('x-content-type-options'), 'nosniff')
+assert.equal((await api('mission', '/api/session', [])).status, 400)
 await ok('mission', '/api/availability', null, null, links.host)
 for (const mode of ['review', 'compute']) {
   const { id } = await ok('mission', '/api/session', {

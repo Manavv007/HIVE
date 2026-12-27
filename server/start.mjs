@@ -1,3 +1,4 @@
+import { Guard } from './guard.mjs'
 import { command } from './commands.mjs'
 import { production, origins, release, paused } from './release.mjs'
 import { createGzip } from 'node:zlib'
@@ -79,11 +80,10 @@ function serve(role, req, res) {
   }
   input.pipe(res)
 }
-const buckets = new Map()
+const guards = pages.map(() => new Guard())
 const stats = pages.map(() => ({ requests: 0, rejected: 0, errors: 0, latencies: [] }))
 
 setInterval(() => {
-  buckets.clear()
   queue.clean()
 }, 60000).unref()
 for (const [i, role] of pages.entries()) {
@@ -180,23 +180,9 @@ for (const [i, role] of pages.entries()) {
         403,
       )
       const ip = production
-          ? (req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()
-          : req.socket.remoteAddress,
-        n = (buckets.get(ip) || 0) + 1
-      buckets.set(ip, n)
-      demand(n < 500 || path === '/api/stop', 'Too many requests', 429)
-      let raw = ''
-      for await (const buf of req) {
-        raw += buf
-        demand(raw.length <= (path === '/api/result' ? 7168 : 2048), 'Body too large', 413)
-      }
-      let b
-      try {
-        b = JSON.parse(raw)
-      } catch {
-        demand(false, 'Invalid JSON')
-      }
-      demand(b && typeof b === 'object', 'Expected object')
+        ? (req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()
+        : req.socket.remoteAddress
+      const b = await guards[i].read(ip, path, req.iterator({ destroyOnReturn: false }))
       const result = command({
         path,
         b,
@@ -211,6 +197,8 @@ for (const [i, role] of pages.entries()) {
       publish()
     } catch (e) {
       if (!e.status) console.error(e.message)
+      if (!req.complete) req.resume()
+      if (e.status === 429) res.setHeader('Retry-After', '60')
       if (!res.headersSent) json({ error: e.status ? e.message : 'Internal failure' }, e.status || 500)
     }
   })
