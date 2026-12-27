@@ -77,7 +77,7 @@ test('a short review lease expires visibly before the three-minute session', asy
   await page.clock.fastForward(61000)
   await stop
   await expect(page.getByText(/Task time limit reached/)).toBeVisible()
-  await expect(page.getByText('Unsure')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Unsure', exact: true })).toHaveCount(0)
   await idle(page)
 })
 
@@ -135,7 +135,7 @@ test('session deadline still stops an active short review', async ({ page }) => 
   await page.goto('/')
   await page.getByText('30 sec', { exact: true }).click()
   await page.getByText('Start reviewing').click()
-  await expect(page.getByText('Unsure')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Unsure', exact: true })).toBeVisible()
   const stop = page.waitForResponse('**/api/stop')
   await page.clock.fastForward(30001)
   await stop
