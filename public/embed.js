@@ -56,15 +56,31 @@ class MissionFinder extends HTMLElement {
    :host([data-host]) p:not([role]){display:none}
    :host([data-host]) button:hover{background:#245843}
    :host([data-host]) p[role]{font-size:14px;font-weight:650}
+   details{grid-column:1/-1;min-width:0;margin-top:6px;background:#edf5ee;border:1px solid #c6d9cc;border-radius:12px;font-size:14px;line-height:1.5}
+   summary{cursor:pointer;font-weight:700;padding:12px 14px}
+   summary:focus-visible{outline:3px solid #266648;outline-offset:2px;border-radius:10px}
+   dl{margin:0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;border-block:1px solid #c6d9cc;padding:12px 0}
+   dt{color:#415d50}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+   aside{padding:12px 14px;font-size:13px}
    @media(max-width:1060px){:host([data-host]) section{display:flex;flex-direction:column}:host([data-host]) select{width:100%}}
    </style><section><label>Mission publisher<select aria-label="Mission publisher" disabled></select></label><small></small>
    <p>One minute · 5 MB available · No GPU needed</p>
    <button type="button" disabled>View open tasks</button>
-   <p role="status" aria-live="polite"></p><a hidden rel="noopener noreferrer" referrerpolicy="no-referrer">Open image review</a></section>`
+   <p role="status" aria-live="polite"></p><a hidden rel="noopener noreferrer" referrerpolicy="no-referrer">Open image review</a>
+   <details hidden><summary>How HIVE checked this match</summary>
+   <dl><dt>Publisher</dt><dd class="source"></dd>
+   <dt>Survey</dt><dd class="survey"></dd>
+   <dt>Reported</dt><dd><time></time></dd>
+   <dt>By eye</dt><dd class="review"></dd>
+   <dt class="cpu">Compute</dt><dd class="cpu"></dd>
+   <dt>Release</dt><dd class="release"></dd></dl>
+   <aside>HIVE requested public counts without cookies or a referrer. No AI model was called for this check. The result expires after 30 seconds and reserves no work.</aside>
+   </details></section>`
     const q = (s) => root.querySelector(s),
       select = q('select'),
       status = q('[role=status]'),
       button = q('button'),
+      report = q('details'),
       link = q('a')
     let generation = 0,
       timer,
@@ -76,6 +92,10 @@ class MissionFinder extends HTMLElement {
       controller?.abort()
       link.hidden = true
       link.removeAttribute('href')
+      report.hidden = true
+      report.open = false
+      for (const node of root.querySelectorAll('dd[class], time')) node.textContent = ''
+      q('time').removeAttribute('datetime')
       status.textContent = ''
     }
     this.cleanup = reset
@@ -153,6 +173,17 @@ class MissionFinder extends HTMLElement {
           }
           until = Math.min(issued + 30000, Date.now() + 30000)
           timer = setTimeout(expire, until - Date.now())
+          q('.source').textContent = new URL(p.origin).host
+          q('.survey').textContent = p.title + ' · ' + p.survey
+          const stamp = new Date(issued)
+          q('time').dateTime = stamp.toISOString()
+          q('time').textContent = stamp.toLocaleTimeString() + ' · local time'
+          q('.review').textContent = open.review + ' open · fits 5 MB without a GPU'
+          for (const node of root.querySelectorAll('.cpu')) node.hidden = select.value !== 'mission'
+          if (select.value === 'mission')
+            q('dd.cpu').textContent = open.compute + ' open · needs 50 MB, above budget'
+          q('.release').textContent = release
+          report.hidden = false
           if (open.review) {
             status.textContent =
               open.review + ' open for review. You choose whether to start on the publisher site.'

@@ -34,3 +34,23 @@ test('comparing a cell preserves an optional pin without submitting it', async (
   await page.getByText('Stop session').click()
   await expect(page.getByRole('heading', { name: '0 recorded' })).toBeVisible()
 })
+
+test('the guide runs its budget tool without chat or publisher contact', async ({ page }) => {
+  const requests = []
+  page.on('request', (r) => {
+    if (new URL(r.url()).origin !== 'http://localhost:4174' || r.method() !== 'GET')
+      requests.push(r.url())
+  })
+  await page.goto('http://localhost:4174/')
+  const panel = page.getByRole('region', { name: 'Local budget check' })
+  const field = process.env.HIVE_PUBLISHER === 'field'
+  for (const [mb, expected] of [
+    [1, 'at least 5 MB'],
+    [5, field ? 'one photo' : 'Compare two aerial photos'],
+    [50, field ? 'one photo' : 'local CPU'],
+  ]) {
+    await panel.getByRole('button', { name: 'Try ' + mb + ' MB', exact: true }).click()
+    await expect(panel.getByRole('status')).toContainText(expected)
+  }
+  expect(requests).toEqual([])
+})

@@ -277,3 +277,27 @@
   left: auto;
   right: 6px;
 }
+.budgetCheck {
+  padding: 16px 18px;
+  border-left: 3px solid #417755;
+  background: #f2f7ef;
+  color: #143b30;
+  border-radius: 0 12px 12px 0;
+}
+.budgetCheck p,
+.budgetCheck small {
+  display: block;
+  font-size: 14px;
+  color: #405b50;
+  margin: 6px 0 0;
+}
+.budgetCheck .suggestions {
+  margin: 12px 0 0;
+}
+.budgetCheck button {
+  background: white;
+}
+.budgetCheck [role='status']:not(:empty) {
+  margin-top: 12px;
+  font-weight: 650;
+}
