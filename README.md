@@ -1,5 +1,7 @@
 # HIVE
 
+[Submission kit and architecture](docs/submission/README.md)
+
 [Release audit and reviewer walkthrough](docs/audit.md) · [Volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/)
 
 [Practice on Christchurch imagery](https://hive-host.bhavsarmanav14.workers.dev/?practice=mission) · [Practice on Pointe-Noire imagery](https://hive-host.bhavsarmanav14.workers.dev/?practice=field). No key or open task required. Choices stay in this tab.
