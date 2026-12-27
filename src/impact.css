@@ -1,0 +1,72 @@
+.impact {
+  margin: 26px 0;
+  border: 1px solid var(--line);
+  padding: clamp(14px, 3vw, 30px);
+  border-radius: 18px;
+  background: #f6f8f2;
+}
+.impact h2 {
+  margin: 12px 0;
+}
+.budgetControls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 24px 0;
+}
+.budgetControls label {
+  min-width: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.budgetControls strong {
+  float: right;
+}
+.budgetControls input,
+.budgetControls select {
+  display: block;
+  accent-color: #155742;
+  width: 100%;
+  margin: 8px 0 0;
+  height: 40px;
+}
+.budgetControls select {
+  padding: 6px;
+  border: 1px solid #7b9587;
+  background: white;
+  border-radius: 8px;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 7em 1fr 4em;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0;
+  font-size: 14px;
+}
+.comparison div {
+  background: #e1e9df;
+  border-radius: 4px;
+}
+.comparison i {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: #658575;
+}
+.comparison:first-child i {
+  background: #14503d;
+}
+.comparison strong {
+  font: 500 14px var(--mono);
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .budgetControls {
+    grid-template-columns: 100%;
+    gap: 10px;
+  }
+  .comparison {
+    font-size: 12px;
+  }
+}
