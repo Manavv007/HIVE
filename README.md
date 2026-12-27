@@ -31,12 +31,12 @@ npm ci
 npm run dev
 ```
 
-Open [Mission control](http://localhost:4173/). This command builds once and starts four loopback sites. After source edits, stop the server and rerun it. Use `npm start` to serve a previous build.
+Open the [Volunteer hub](http://localhost:4174/) to preview either survey and find a one-minute review. The previews come from the hub itself. **View open tasks** requests public counts from the selected publisher. Starting work takes a separate click. This command builds once and starts four loopback sites. After source edits, stop the server and rerun it. Use `npm start` to serve a previous build.
 
 | Site | What to try |
 |---|---|
-| [Mission control](http://localhost:4173/) | Drag the year divider. Review a cell or opt into local compute. Inspect the progress strip. |
-| [Campus host](http://localhost:4174/) | Ask the browser guide “I have 5 MB and no GPU. Is there a task for me?” Approve or deny a publisher lookup. |
+| [Mission control](http://localhost:4173/) | Drag the year divider. Review a cell side by side or use **Slide to compare** without losing your pin. Alternatively opt into local compute. Inspect the progress strip. |
+| [Volunteer hub](http://localhost:4174/) | Ask the browser guide “I have 5 MB and no GPU. Is there a task for me?” Approve or deny a publisher lookup. |
 | [Evidence desk](http://localhost:4175/) | Inspect the data source, numerical checks and limitations. |
 | [Publisher switcher](http://localhost:4174/starter.html) | Check a 5 MB review offer and change publisher without forwarding private context. |
 | [Pointe-Noire publisher](http://localhost:4176/) | Review one image and inspect the unverified GeoJSON. |

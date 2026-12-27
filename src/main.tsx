@@ -1,5 +1,5 @@
 import { Field } from './field'
-import { createElement } from 'react'
+import { Landing } from './Landing'
 import { Decisions, Inbox, Evidence } from './evidence'
 import type { Mark } from './session'
 import { createRoot } from 'react-dom/client'
@@ -42,6 +42,44 @@ if (!reviewOnly) {
 }
 const { role, links, localInference } = await import(/* @vite-ignore */ String('/config.js'))
 const mission = role === 'mission'
+document.title =
+  'HIVE · ' +
+  (role === 'host'
+    ? 'Volunteer mapping'
+    : role === 'field'
+      ? 'Pointe-Noire'
+      : mission
+        ? 'Christchurch'
+        : 'Survey evidence')
+function Suggestions() {
+  const [notice, show] = useState('')
+  function draft(text: string) {
+    const input = document.querySelector<HTMLInputElement>('#ns-input')
+    if (!input || input.disabled) return show('Wait for the current request to finish.')
+    if (input.value.trim()) show('Your draft is still there. Clear it to use another suggestion.')
+    else {
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      show('Draft ready. Edit or send it when you choose.')
+    }
+    input.focus()
+  }
+  return (
+    <div className="suggestions">
+      <small>Try a question</small>
+      {[
+        ['My data budget', 'I have 5 MB and one minute. Which tasks are available?'],
+        ['Device requirements', 'Can I contribute without a GPU?'],
+        ['Privacy', 'What information goes to another publisher when I request availability?'],
+      ].map(([label, text]) => (
+        <button key={label} type="button" onClick={() => draft(text)}>
+          {label}
+        </button>
+      ))}
+      <small role="status">{notice}</small>
+    </div>
+  )
+}
 function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
   const [status, set] = useState('Loading browser agents…')
   useEffect(() => {
@@ -83,7 +121,10 @@ function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
           ? 'This build defaults to a local model. No API key is required. A saved or manually selected provider may send your messages and tool results off this device.'
           : 'Choose your inference provider in settings. It receives your messages and tool results and may charge for usage.'}{' '}
         Chat is optional. Check live counts against the board. Only you can start a contribution.
+        {role === 'host' &&
+          ' The guide uses the default publisher. Changing the preview only changes the task finder.'}
       </p>
+      {role === 'host' && status === 'Browser agents ready' && <Suggestions />}
       <div id="agent-app">
         <div data-ns-slot="header" />
         <div className="assistant-panels">
@@ -258,6 +299,8 @@ function ReviewTask({
   submit: Session['submit']
 }) {
   const [mark, pin] = useState<Mark>()
+  const [overlay, compare] = useState(false)
+  const [position, move] = useState(50)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -267,7 +310,40 @@ function ReviewTask({
       <h3 className="sr" tabIndex={-1} ref={heading}>
         Review cell {label(tile)}. Compare both years.
       </h3>
-      <Pair tile={tile} mark={mark} onMark={pin} />
+      {overlay ? (
+        <div className="scene tileLens">
+          <Crop year="after" tile={tile} mark={mark} />
+          <div className="lensCover" style={{ clipPath: 'inset(0 ' + (100 - position) + '% 0 0)' }}>
+            <Crop year="before" tile={tile} mark={mark} />
+          </div>
+          <div className="divider" style={{ left: position + '%' }}>
+            <span>
+              <ChevronLeft size={17} />
+              <ChevronRight size={17} />
+            </span>
+          </div>
+          <input
+            type="range"
+            aria-label="Compare this cell"
+            aria-valuetext={position + '% earlier imagery, ' + (100 - position) + '% newer imagery'}
+            value={position}
+            onChange={(e) => move(+e.target.value)}
+          />
+        </div>
+      ) : (
+        <Pair tile={tile} mark={mark} onMark={pin} />
+      )}
+      <button className="lensToggle text" onClick={() => compare(!overlay)}>
+        <MoveHorizontal size={16} />
+        {overlay ? 'Side by side' : 'Slide to compare'}
+      </button>
+      <details className="reviewHelp">
+        <summary>How to judge a change</summary>
+        <p>
+          Compare corners and edges against nearby streets. A colour difference alone does not show a
+          shape change. If trees, blur or shadows hide the roof, choose Unsure.
+        </p>
+      </details>
       <p>Has a roof appeared, disappeared or changed shape? Ignore trees and shadows.</p>
       {mark ? (
         <div className="row">
@@ -280,8 +356,9 @@ function ReviewTask({
         </div>
       ) : (
         <small>
-          Optional · Tap a roof to mark the change. Use arrow keys for fine adjustments. Only Changed
-          sends a pin.
+          {overlay
+            ? 'Switch to side by side to add a pin.'
+            : 'Optional · Tap a roof to mark the change. Use arrow keys for fine adjustments. Only Changed sends a pin.'}
         </small>
       )}
       <div className="votes">
@@ -627,7 +704,7 @@ function Mission() {
           {online ? 'Live queue' : 'Reconnecting'}
         </span>
       </div>
-      <div className="layout">
+      <div className={blinded ? 'layout reviewing' : 'layout'}>
         <MapView
           s={s}
           inspect={view}
@@ -942,29 +1019,33 @@ function Mission() {
   )
 }
 function OtherSite() {
-  const host = role === 'host'
-  useEffect(() => {
-    if (host) void import(/* @vite-ignore */ String('/embed.js'))
-  }, [host])
+  if (role === 'host') return <Landing publisher={links.mission} selected={links.selected} />
   return (
-    <section className="box intro">
-      <small className="eyebrow">{host ? 'CAMPUS HOST · EXAMPLE' : 'EVIDENCE DESK · PILOT 01'}</small>
-      <h1>{host ? 'Help map a changing city.' : 'What the survey measures'}</h1>
+    <section className="box intro evidenceIntro">
+      <small className="eyebrow">EVIDENCE DESK · PILOT 01</small>
+      <h1>What the survey measures</h1>
       <p>
-        {host
-          ? 'Have a minute between classes? Pick a survey and check for an open task. The optional chat guide uses the default publisher.'
-          : 'A compact U-Net segments roofs. A separate model flags visual differences. On two held-out 2020–21 blocks, roof pixels reached 80.0% precision, 75.2% recall and 63.3% intersection over union against LINZ building outlines. Individual buildings can merge or split. Accuracy of changes between 2015–16 and 2025 remains unmeasured.'}
+        HIVE compares roof shapes to flag places for human review. We tested roof detection on two
+        held-out Christchurch blocks from 2020–21. We have not measured how accurately the system detects
+        changes between years.
       </p>
-      {host && createElement('hive-missions')}
+      <div className="evidenceMetrics">
+        {[
+          ['80.0%', 'Pixel precision'],
+          ['75.2%', 'Pixel recall'],
+          ['63.3%', 'Intersection over union'],
+        ].map(([n, l]) => (
+          <div key={l}>
+            <strong>{n}</strong>
+            {l}
+          </div>
+        ))}
+      </div>
       <a href={links.mission} className="button">
-        {host ? 'Open default publisher' : 'Open Christchurch mission'} <ArrowUpRight size={18} />
+        Open Christchurch mission <ArrowUpRight size={18} />
       </a>
-      {!host && (
-        <>
-          <Evidence />
-          <Credits />
-        </>
-      )}
+      <Evidence />
+      <Credits />
     </section>
   )
 }
@@ -984,7 +1065,7 @@ function App() {
             {mission
               ? 'Mission control'
               : role === 'host'
-                ? 'Campus host'
+                ? 'Volunteer hub'
                 : role === 'field'
                   ? 'Image review'
                   : 'Evidence'}

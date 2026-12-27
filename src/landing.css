@@ -1,0 +1,279 @@
+.landing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-areas: 'pitch preview' 'picker preview';
+  align-content: center;
+  column-gap: clamp(26px, 5vw, 76px);
+  padding: clamp(28px, 4vw, 68px) 0 28px;
+}
+.pitch {
+  grid-area: pitch;
+  align-self: end;
+}
+.pitch .eyebrow {
+  color: #285a43;
+  letter-spacing: 1.6px;
+}
+.pitch .eyebrow span {
+  display: inline-block;
+  width: 25px;
+  height: 3px;
+  background: #46805e;
+}
+.pitch h1 {
+  font-size: clamp(48px, 5.25vw, 76px);
+  line-height: 1.03;
+  margin: 20px 0;
+  letter-spacing: -0.065em;
+}
+.pitch p {
+  font-size: clamp(16px, 1.3vw, 19px);
+  color: #405d50;
+  line-height: 1.58;
+  max-width: 45ch;
+}
+.terms,
+.terms li,
+.previewLabel,
+.previewLabel strong,
+.previewLabel small,
+.trustStrip,
+.trustStrip a,
+.suggestions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.terms {
+  list-style: none;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 23px 0;
+  gap: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.terms svg {
+  width: 17px;
+  color: #3d705b;
+}
+.picker {
+  grid-area: picker;
+  align-self: start;
+  min-width: 0;
+}
+.picker hive-missions {
+  margin: 0;
+}
+.surveyPreview {
+  grid-area: preview;
+  align-self: center;
+  border-radius: 22px;
+  background: #12362d;
+  color: white;
+  overflow: hidden;
+  box-shadow: 0 14px 28px #16372d14;
+}
+.surveyPreview .scene {
+  aspect-ratio: 1.42;
+}
+.surveyPreview .scene .divider {
+  border-color: #dcff68;
+}
+.surveyPreview .scene .divider span {
+  background: #dcff68;
+  justify-content: center;
+}
+.surveyPreview .scene input {
+  touch-action: pan-y;
+}
+.surveyPreview .scene .year {
+  pointer-events: none;
+}
+.previewLabel {
+  padding: 17px 20px 6px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.previewLabel small {
+  color: #dcff68;
+}
+.creditLine {
+  padding: 0 20px 17px;
+  color: #ceded6;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.trustStrip {
+  gap: 10px;
+  padding: 18px 0;
+  border-block: 1px solid #cdd7ca;
+  color: #42594e;
+  font-size: 14px;
+}
+.trustStrip svg {
+  flex-shrink: 0;
+}
+.trustStrip a {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #12362d;
+  font-weight: 750;
+  text-decoration: none;
+}
+.trustStrip a:hover {
+  text-decoration: underline;
+}
+#assistant {
+  scroll-margin-top: 16px;
+}
+.suggestions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.suggestions button {
+  border: 1px solid #cad9ce;
+  border-radius: 28px;
+  font-size: 13px;
+  padding: 10px 14px;
+  color: #174232;
+  background: #f4f8f2;
+}
+.suggestions button:hover {
+  background: #e1f3ce;
+}
+.suggestions small:not(:empty):last-child {
+  flex-basis: 100%;
+}
+.reviewHelp {
+  color: white;
+}
+.reviewHelp p {
+  font-size: 14px;
+}
+.evidenceMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 26px 0 12px;
+}
+.evidenceMetrics div {
+  padding: 20px;
+  background: #eef4e8;
+  border-radius: 14px;
+  font-weight: 600;
+}
+.evidenceMetrics strong {
+  display: block;
+  font-size: clamp(26px, 3vw, 46px);
+  letter-spacing: -0.05em;
+}
+@media (min-width: 881px) {
+  .layout.reviewing {
+    grid-template-columns: minmax(0, 1fr) minmax(430px, 1.05fr);
+  }
+}
+@media (max-width: 880px) {
+  .landing {
+    grid-template-columns: 100%;
+    grid-template-areas: 'pitch' 'preview' 'picker';
+    padding: 26px 0 20px;
+  }
+  .pitch h1 {
+    font-size: clamp(41px, 8vw, 56px);
+    margin: 12px 0;
+  }
+  .pitch p {
+    max-width: 60ch;
+    font-size: 15px;
+  }
+  .terms {
+    margin: 14px 0;
+    gap: 5px 13px;
+    font-size: 12px;
+  }
+  .terms li {
+    gap: 4px;
+  }
+  .terms svg {
+    width: 15px;
+  }
+  .previewLabel {
+    padding: 12px 13px 5px;
+    font-size: 14px;
+  }
+  .previewLabel small {
+    font-size: 11px;
+  }
+  .creditLine {
+    padding: 0 13px 12px;
+    font-size: 10px;
+  }
+  .surveyPreview .scene {
+    aspect-ratio: 1.85;
+  }
+  .picker {
+    margin-top: 16px;
+  }
+  .trustStrip {
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .trustStrip span {
+    flex: 1 1 80%;
+  }
+  .trustStrip a {
+    margin: 4px 0 0 31px;
+  }
+  .evidenceMetrics {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .evidenceMetrics div {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+  }
+}
+.scene.tileLens {
+  aspect-ratio: 1;
+  max-width: 340px;
+  margin: 0 auto;
+  border-radius: 12px;
+}
+.tileLens .lensCover {
+  position: absolute;
+  inset: 0;
+}
+.tileLens .divider span {
+  background: var(--lime);
+  justify-content: center;
+  color: var(--ink);
+}
+.tileLens input {
+  touch-action: pan-y;
+}
+.panel .lensToggle {
+  align-self: center;
+  color: var(--lime);
+  min-height: 32px;
+}
+.reviewing .panel {
+  gap: 12px;
+}
+.reviewing .panel h2 {
+  font-size: 30px;
+}
+.reviewing .panel .reviewHelp {
+  padding-top: 10px;
+  border-color: #527264;
+}
+.reviewing .panel .reviewHelp p {
+  margin-top: 10px;
+}
+.tileLens > figure > figcaption {
+  left: auto;
+  right: 6px;
+}

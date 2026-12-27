@@ -44,7 +44,20 @@ class MissionFinder extends HTMLElement {
    select{background:white;border:1px solid #aec7bc;color:inherit;max-width:100%;display:block;margin:6px 0 12px;width:100%}
    small{display:block;overflow-wrap:anywhere} button,a{cursor:pointer;color:white;background:#11553f;border:0;text-decoration:none;font-weight:600;display:inline-block}
    button:disabled{opacity:.55} [hidden]{display:none}p{margin:12px 0}p:empty{margin:0}
-   </style><section><label>Mission publisher<select disabled></select></label><small></small>
+   :host([data-host]){font:inherit}
+   :host([data-host]) section{border:none;background:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+   :host([data-host]) label{display:block;min-width:0;font-size:0;line-height:0}
+   :host([data-host]) select{font:600 14px Manrope,system-ui;min-width:0;margin:0;padding:0 8px;min-height:50px}
+   :host([data-host]) button,:host([data-host]) a{background:#12362d;color:white;font-size:14px;text-align:center;min-height:48px}
+   :host([data-host]) button{grid-column:2;grid-row:1}
+   :host([data-host]) a{background:#dcff68;color:#12362d;box-sizing:border-box}
+   :host([data-host]) small,:host([data-host]) p,:host([data-host]) a{grid-column:1/-1;line-height:1.55;margin:0}
+   :host([data-host]) small{color:#4b6359;font-size:12px}
+   :host([data-host]) p:not([role]){display:none}
+   :host([data-host]) button:hover{background:#245843}
+   :host([data-host]) p[role]{font-size:14px;font-weight:650}
+   @media(max-width:1060px){:host([data-host]) section{display:flex;flex-direction:column}:host([data-host]) select{width:100%}}
+   </style><section><label>Mission publisher<select aria-label="Mission publisher" disabled></select></label><small></small>
    <p>One minute · 5 MB available · No GPU needed</p>
    <button type="button" disabled>View open tasks</button>
    <p role="status" aria-live="polite"></p><a hidden rel="noopener noreferrer" referrerpolicy="no-referrer">Open image review</a></section>`
@@ -91,6 +104,7 @@ class MissionFinder extends HTMLElement {
       select.disabled = false
       select.onchange = () => {
         reset()
+        this.dispatchEvent(new CustomEvent('hive-survey', { bubbles: true, detail: select.value }))
         const { origin } = publishers[select.value]
         q('small').textContent =
           'Selecting “View open tasks” contacts ' +

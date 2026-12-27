@@ -182,6 +182,7 @@ write('dist/sites/field/pack.json', JSON.stringify({ pack, release }))
 mkdir('dist/sites/field/release')
 write('dist/sites/field/release/pack.json', JSON.stringify(pack))
 write('dist/sites/field/release/atlas.webp', atlas)
+write('dist/sites/host/survey-preview.webp', atlas)
 
 // Ship the reference panel as one module so startup doesn't waterfall through
 // dozens of imports. Keep the generated runner lazy and the original notices.
