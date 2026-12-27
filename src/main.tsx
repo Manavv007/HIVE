@@ -1,5 +1,5 @@
 import { Field } from './field'
-import { Landing } from './Landing'
+import { Landing, BudgetCheck } from './Landing'
 import { Decisions, Inbox, Evidence } from './evidence'
 import type { Mark } from './session'
 import { createRoot } from 'react-dom/client'
@@ -124,6 +124,7 @@ function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
         {role === 'host' &&
           ' The guide uses the default publisher. Changing the preview only changes the task finder.'}
       </p>
+      {role === 'host' && <BudgetCheck selected={links.selected} />}
       {role === 'host' && status === 'Browser agents ready' && <Suggestions />}
       <div id="agent-app">
         <div data-ns-slot="header" />
