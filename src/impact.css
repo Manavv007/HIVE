@@ -70,3 +70,42 @@
     font-size: 12px;
   }
 }
+.robustness {
+  margin: 18px 0;
+  border-left: 3px solid #327651;
+  background: #e6efe5;
+  color: #143b30;
+  padding: 16px;
+  border-radius: 0 12px 12px 0;
+}
+.robustness p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.timings {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.timings table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(12px, 2vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+.timings caption {
+  text-align: left;
+  padding: 8px 0;
+}
+.timings th,
+.timings td {
+  text-align: right;
+  border-bottom: 1px solid #c8d8cc;
+  padding: 10px 2px;
+}
+.timings th:first-child {
+  text-align: left;
+}
+.timings small {
+  font-size: 0.9em;
+  color: #425c50;
+}

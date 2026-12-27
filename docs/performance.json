@@ -1,0 +1,40 @@
+{
+  "environment": {
+    "chrome": "158.0.8127.0",
+    "node": "v24.24.0"
+  },
+  "groups": [
+    {
+      "cache": "cold",
+      "clients": 1,
+      "medianMs": 7524,
+      "minMs": 5252,
+      "maxMs": 8037,
+      "medianTotalBytes": 15599520
+    },
+    {
+      "cache": "cold",
+      "clients": 2,
+      "medianMs": 6082,
+      "minMs": 5412,
+      "maxMs": 6590,
+      "medianTotalBytes": 31199040
+    },
+    {
+      "cache": "repeat",
+      "clients": 1,
+      "medianMs": 6890,
+      "minMs": 5392,
+      "maxMs": 7525,
+      "medianTotalBytes": 750368
+    },
+    {
+      "cache": "repeat",
+      "clients": 2,
+      "medianMs": 5185,
+      "minMs": 4656,
+      "maxMs": 7031,
+      "medianTotalBytes": 1500736
+    }
+  ]
+}

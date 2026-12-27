@@ -39,3 +39,24 @@ test('offline study requires consent, permits withdrawal and exports local respo
   expect(report.results.map((r) => r.missedChanges)).toEqual([8, 8])
   expect(() => summarize([trial, trial, mapper])).toThrow()
 })
+
+test('evidence exposes a counterexample, sensitivity and the underlying timing runs on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('http://localhost:4175/')
+  const panel = page.getByRole('region', { name: 'Inspection comparison' })
+  await expect(panel.getByText('+28.7% to +55.1%')).toBeVisible()
+  await panel.getByRole('slider').press('Home')
+  await expect(panel.getByText(/trails in 1/)).toBeVisible()
+  await panel.getByRole('combobox').selectOption('029031')
+  await expect(panel.getByText(/fewer misses than random/)).toBeVisible()
+  await expect(panel.getByText('Does one area drive the result?')).toHaveCount(0)
+  await panel.getByText('Browser performance across 20 local runs').click()
+  await expect(panel.getByRole('row')).toHaveCount(5)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  const download = page.waitForEvent('download')
+  await panel.getByRole('link', { name: /Download all 20/ }).click()
+  const file = await download
+  expect(await readFile(await file.path(), 'utf8')).toBe(await readFile('docs/phase17.jsonl', 'utf8'))
+})
