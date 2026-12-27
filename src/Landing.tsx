@@ -108,6 +108,9 @@ export function Landing({ publisher, selected }: { publisher: string; selected: 
         </div>
         <div className="picker" ref={picker}>
           {createElement('hive-missions', { 'data-host': 'true' })}
+          <a className="practiceLink" href={'/?practice=' + (field ? 'field' : 'mission')}>
+            Try a practice review · No key or submission
+          </a>
         </div>
       </section>
       <div className="trustStrip">

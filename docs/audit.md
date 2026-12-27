@@ -4,6 +4,12 @@
 
 Sources: [official rules §§1–6](https://cognizant-agenticweb.devpost.com/rules), [submission checklist](https://cognizant-agenticweb.devpost.com/), [opening specification §6](https://github.com/cognizant-ai-labs/agentic-web/blob/e4a8727d5c6807233b8976f28494bbdac7bc1c6e/docs/worldwide_agentic_web_mvp_spec.md). The submission deadline converts to 11 January 2027 at 21:30 IST. Maintain free access through 19 January at 06:30 IST. Check Devpost for changes.
 
+## No-key practice and judging access
+
+On the public hub, choose **Try a practice review** or use the [Christchurch practice link](https://hive-host.bhavsarmanav14.workers.dev/?practice=mission) or [Pointe-Noire practice link](https://hive-host.bhavsarmanav14.workers.dev/?practice=field) after deploying Phase 18B. Submit the ordinary hub root as the competition URL. Practice is a separate, static exercise without chat. It uses real imagery, never leases work, and discards the answer on reload. It adds no evidence of human outcomes. Both public queues can still empty.
+
+The pinned Cognizant [key guidance](https://github.com/cognizant-ai-labs/agentic-web/blob/588a6b150af31d513a3a8df1be2349d51eabeb58/conformance/README.md#keys) and [batch instructions](https://github.com/cognizant-ai-labs/agentic-web/blob/588a6b150af31d513a3a8df1be2349d51eabeb58/conformance/judging.md) document an optional checker-side provider key. A missing key skips real inference and can still yield a technical pass. This does not guarantee that a judge has a key for interactive chat or separately resolve the free-access rule. Do not use scripted-only mode as proof of real inference.
+
 ## First minute for a reviewer
 
 1. Open the [volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/). In Ask HIVE, try the 5 MB **local tool**. It checks eligibility without inference. Chat is a separate path.

@@ -78,7 +78,15 @@ export function Field() {
       document.removeEventListener('visibilitychange', hidden)
     }
   }, [task])
-  if (!data) return <p role="status">{message}</p>
+  if (!data)
+    return (
+      <>
+        <p role="status">{message}</p>
+        <a className="practiceLink" href="/?practice=field">
+          Practice without submitting
+        </a>
+      </>
+    )
   const { pack, release } = data
   async function begin() {
     lock(true)
@@ -178,6 +186,9 @@ export function Field() {
         </>
       ) : (
         <>
+          <a className="practiceLink" href="/?practice=field">
+            Practice without submitting
+          </a>
           <p>{open ?? 'Unknown number of'} cells available · One image · 60 seconds · 5 MB budget</p>
           <p>
             Starting loads a {Math.ceil(pack.asset.bytes / 1000)} KB photo sheet. Your choice and cell
