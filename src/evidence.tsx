@@ -1,3 +1,4 @@
+import { Impact } from './Impact'
 import { useEffect, useState } from 'react'
 import { Download, MapPin, ShieldCheck } from 'lucide-react'
 import { label, post, type Tile, type Snapshot } from './session'
@@ -234,6 +235,7 @@ export function Evidence() {
         {object.predicted} proposed regions. A match requires at least 50% intersection over union.
         Merged roofs and small fragments can distort individual building counts.
       </p>
+      <Impact />
       <Replay />
       <h2>
         <ShieldCheck size={22} /> Inspect an evidence snapshot

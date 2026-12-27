@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>HIVE · Offline review study</title>
+<style>
+body{font:17px/1.5 system-ui;background:#f5f6ee;color:#12362d;max-width:760px;margin:auto;padding:4vw}h1{line-height:1.15}button,a{font:inherit;background:#12362d;color:white;border:0;border-radius:10px;padding:14px;margin:4px;display:inline-block;cursor:pointer}button:disabled{opacity:.5}#quit{background:white;color:#12362d}figure{margin:0;flex:1}canvas{width:100%;border-radius:10px}#photos{display:flex;gap:10px}small{display:block;margin-top:2em} [hidden]{display:none!important}
+</style>
+<main>
+<strong>HIVE · OFFLINE STUDY</strong>
+<h1 tabindex="-1" id="title">Compare Christchurch roofs</h1>
+<section id="intro">
+<p id="scope"></p>
+<p>Look for a roof that appeared, disappeared or changed shape. Ignore shadows and changes in colour. Choose Unsure if the image is ambiguous.</p>
+<p>This is voluntary. The file records a study number, answers and elapsed time per round in memory. No network requests or live edits. You may withdraw at any time. Switching tabs ends the trial and discards unsaved answers. Share your downloaded file only if you agree to analysis.</p>
+<label><input type="checkbox" id="consent"> I agree to take part and be timed.</label>
+</section>
+<button id="go" disabled>Begin</button>
+<section hidden id="task">
+<div id="photos"><figure><canvas width="128" height="128"></canvas><figcaption>2015–16</figcaption></figure><figure><canvas width="128" height="128"></canvas><figcaption>2025</figcaption></figure></div>
+<p>Has a roof changed shape, appeared or disappeared?</p>
+<button data-answer="changed">Changed</button><button data-answer="same">Same</button><button data-answer="unsure">Unsure</button>
+</section>
+<a hidden id="save">Download my responses</a>
+<button id="quit">Withdraw and discard</button>
+<small>CC BY 4.0 · Christchurch City Council / AAM NZ and Environment Canterbury / Aerial Surveys via LINZ. Cropped and resampled. https://creativecommons.org/licenses/by/4.0/</small>
+</main>
+<script>
+const {code,plan,version,pictures}=/*INPUT*/
+const get=id=>document.getElementById(id)
+const go=get('go'),title=get('title'),task=get('task'),consent=get('consent'),save=get('save')
+get('scope').textContent=code===0?'Independent mapper review • 48 cells.':'Two rounds of eight cells. Take a break between rounds if needed.'
+let ready=false,started=false,aborted=false,start,answers=[],rounds=[]
+const images=pictures.map(src=>{const i=new Image();i.src=src;return i})
+function enable(){go.disabled=aborted||!ready||!consent.checked}
+consent.onchange=enable
+Promise.all(images.map(i=>i.decode())).then(()=>{ready=true;enable()}).catch(()=>title.textContent='Could not load photos. Stop the trial.')
+function draw(){
+ const tile=plan[rounds.length][answers.length]
+ title.textContent='Round '+(rounds.length+1)+' · '+(answers.length+1)+' of '+plan[rounds.length].length
+ document.querySelectorAll('canvas').forEach((c,i)=>c.getContext('2d').drawImage(images[i],tile%8*128,Math.floor(tile/8)*128,128,128,0,0,128,128))
+ title.focus()
+}
+go.onclick=()=>{
+ if(aborted||!consent.checked||!ready)return
+ started=true
+ get('intro').hidden=go.hidden=true
+ task.hidden=false
+ start=performance.now()
+ draw()
+}
+document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=e=>{
+ if(aborted||task.hidden||e.detail>1)return
+ answers.push(b.dataset.answer)
+ if(answers.length<plan[rounds.length].length)return draw()
+ rounds.push({answers,ms:Math.max(1,Math.round(performance.now()-start))})
+ answers=[]
+ task.hidden=true
+ if(rounds.length<plan.length){
+ title.textContent='Round complete. Take a break.'
+ go.textContent='Begin next round'
+ go.hidden=false
+ }else{
+ started=false
+ title.textContent='Finished. Save only if you want to share.'
+ save.href=URL.createObjectURL(new Blob([JSON.stringify({code,version,rounds})],{type:'application/json'}))
+ save.download='study-'+code+'.json'
+ save.hidden=false
+ }
+ title.focus()
+})
+function discard(){
+ aborted=true
+ if(save.href)URL.revokeObjectURL(save.href)
+ rounds=[];answers=[]
+ document.querySelector('main').textContent='Responses discarded. Delete any file you previously downloaded to withdraw it.'
+}
+get('quit').onclick=discard
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)discard()})
+</script>
+</html>
