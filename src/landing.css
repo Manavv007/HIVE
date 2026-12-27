@@ -301,3 +301,41 @@
   margin-top: 12px;
   font-weight: 650;
 }
+.practiceLink {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 12px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.panel .practiceLink {
+  color: var(--lime);
+}
+main.practice {
+  max-width: 630px;
+  margin: 28px auto;
+  display: grid;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.practice .panel {
+  min-width: 0;
+  position: static;
+  border-radius: 20px;
+}
+.practice h1 {
+  font-size: clamp(26px, 5vw, 38px);
+  color: white;
+  margin: 0;
+}
+.practice .field [role='img'] {
+  margin: auto;
+}
+.practice .row a {
+  font-size: 14px;
+  font-weight: 700;
+}
+.practice .votes button:last-child {
+  grid-column: 1 / -1;
+}

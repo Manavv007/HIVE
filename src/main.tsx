@@ -34,7 +34,8 @@ const requestedBudget = Number(params.get('mb'))
 const reviewOnly = params.has('mb') && requestedBudget !== 50
 // Start the module alongside config. Browser load now accounts for the panel
 // download while the rest of the app can render independently.
-if (!reviewOnly) {
+const practice = params.get('practice')
+if (!reviewOnly && !practice) {
   const runtime = document.createElement('script')
   runtime.type = 'module'
   runtime.src = '/runtime/index.js'
@@ -294,7 +295,9 @@ function ReviewTask({
   tile,
   busy,
   submit,
+  rehearsal = false,
 }: {
+  rehearsal?: boolean
   tile: number
   busy?: boolean
   submit: Session['submit']
@@ -359,19 +362,23 @@ function ReviewTask({
         <small>
           {overlay
             ? 'Switch to side by side to add a pin.'
-            : 'Optional · Tap a roof to mark the change. Use arrow keys for fine adjustments. Only Changed sends a pin.'}
+            : rehearsal
+              ? 'Optional · Tap a roof to practice placing a pin. It stays on this page.'
+              : 'Optional · Tap a roof to mark the change. Use arrow keys for fine adjustments. Only Changed sends a pin.'}
         </small>
       )}
       <div className="votes">
-        {(['change', 'same', 'unsure', 'skip'] as const).map((v) => (
-          <button
-            key={v}
-            disabled={busy}
-            onClick={() => submit(v === 'change' && mark ? { vote: 'change', mark } : v)}
-          >
-            {{ change: 'Changed', same: 'Same', unsure: 'Unsure', skip: 'Skip & end' }[v]}
-          </button>
-        ))}
+        {(['change', 'same', 'unsure', 'skip'] as const)
+          .filter((v) => !rehearsal || v !== 'skip')
+          .map((v) => (
+            <button
+              key={v}
+              disabled={busy}
+              onClick={() => submit(v === 'change' && mark ? { vote: 'change', mark } : v)}
+            >
+              {{ change: 'Changed', same: 'Same', unsure: 'Unsure', skip: 'Skip & end' }[v]}
+            </button>
+          ))}
       </div>
     </>
   )
@@ -771,6 +778,9 @@ function Mission() {
                     : 'Start computing'}
                 <ArrowRight size={20} />
               </button>
+              <a className="practiceLink" href="/?practice=mission">
+                Practice without submitting
+              </a>
             </>
           ) : p.finished ? (
             <>
@@ -1116,4 +1126,97 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+function Practice({ field }: { field: boolean }) {
+  const [step, next] = useState(0)
+  const [answer, respond] = useState('')
+  const tile = field ? step % 12 : (step * 13 + 43) % 48
+  const title = field ? 'Pointe-Noire' : 'Christchurch'
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    document.title = 'HIVE · Practice · ' + title
+  }, [title])
+  return (
+    <main className="practice">
+      <div className="row">
+        <a href="/">← Exit practice</a>
+        {role === 'host' && <a href={'/?practice=' + (field ? 'mission' : 'field')}>Switch survey</a>}
+      </div>
+      <section className="panel">
+        <small className="eyebrow">
+          PRACTICE · {title} · Cell {field ? tile + 1 : label(tile)}
+        </small>
+        <h1 ref={heading} tabIndex={-1}>
+          Try a review
+        </h1>
+        <p>
+          Real aerial imagery. Your practice answer stays on this page. No task is reserved or submitted.
+        </p>
+        {answer ? (
+          <>
+            <h2 role="status">Your choice · {answer}</h2>
+            <p>
+              {answer === 'Unsure'
+                ? 'Uncertainty is useful. Shadows, trees or blur can hide a roof.'
+                : field
+                  ? 'Visibility tells a mapper whether a closer look is useful. One photo cannot establish change.'
+                  : 'In a live review, a curator would check your observation against both images before confirming a change.'}
+            </p>
+            <button
+              className="primary"
+              onClick={() => {
+                next(step + 1)
+                respond('')
+                heading.current?.focus()
+              }}
+            >
+              Try another cell
+            </button>
+          </>
+        ) : field ? (
+          <>
+            <p>Can you see a roof in this 2019 photograph?</p>
+            <div className="field">
+              <div
+                role="img"
+                aria-label={'Pointe-Noire aerial photo, cell ' + (tile + 1)}
+                style={{
+                  backgroundImage:
+                    role === 'field' ? 'url(/release/atlas.webp)' : 'url(/survey-preview.webp)',
+                  backgroundPosition: ((tile % 4) * 100) / 3 + '% ' + Math.floor(tile / 4) * 50 + '%',
+                }}
+              />
+            </div>
+            <div className="votes">
+              {['Roof visible', 'No roof visible', 'Unsure'].map((choice) => (
+                <button key={choice} onClick={() => respond(choice)}>
+                  {choice}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <ReviewTask
+            rehearsal
+            tile={tile}
+            submit={async (value) => {
+              if (typeof value === 'string')
+                respond(value === 'same' ? 'Same' : value === 'unsure' ? 'Unsure' : 'Changed')
+              else if ('mark' in value) respond('Changed · pin at ' + value.mark.x + ', ' + value.mark.y)
+            }}
+          />
+        )}
+      </section>
+      <small>
+        {field
+          ? 'Open Cities Africa / GFDRR'
+          : 'Christchurch City Council / AAM NZ · Environment Canterbury / Aerial Surveys via LINZ'}{' '}
+        · <a href="/notices.txt">CC BY 4.0</a>
+      </small>
+    </main>
+  )
+}
+const practiceAllowed =
+  (role === 'host' || role === practice) && (practice === 'field' || practice === 'mission')
+createRoot(document.getElementById('root')!).render(
+  practiceAllowed ? <Practice field={practice === 'field'} /> : <App />,
+)

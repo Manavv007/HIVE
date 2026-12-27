@@ -2,6 +2,8 @@
 
 [Release audit and reviewer walkthrough](docs/audit.md) · [Volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/)
 
+[Practice on Christchurch imagery](https://hive-host.bhavsarmanav14.workers.dev/?practice=mission) · [Practice on Pointe-Noire imagery](https://hive-host.bhavsarmanav14.workers.dev/?practice=field). No key or open task required. Choices stay in this tab.
+
 [Free Workers hosting and submission checks](docs/judging.md) · [Temporary demos and server deployment](docs/release.md) · [Software licence](LICENSE) · [Third-party credits](NOTICE) · [Safety and incident response](SECURITY.md)
 
 [Explore inspection coverage and run an offline volunteer study](docs/impact.md). At ten cells per block, density ordering covered an expected 17.24 missed reference buildings versus 11.93 at random. Volunteer accuracy and time savings remain unmeasured.
