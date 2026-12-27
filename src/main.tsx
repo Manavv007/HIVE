@@ -1,3 +1,4 @@
+import { bindReviewLinks } from './reviewLinks'
 import { Field } from './field'
 import { Landing, BudgetCheck } from './Landing'
 import { Decisions, Inbox, Evidence } from './evidence'
@@ -85,6 +86,7 @@ function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
   const [status, set] = useState('Loading browser agents…')
   useEffect(() => {
     let mounted = true
+    let disconnect: (() => void) | undefined
     import(/* @vite-ignore */ String('/runtime/index.js'))
       .then(async ({ boot }) => {
         if (!mounted) return
@@ -100,6 +102,7 @@ function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
         onReady(true)
         const log = document.getElementById('ns-msgs')
         if (log) {
+          if (role === 'host') disconnect = bindReviewLinks(log, links.reviewUrl)
           log.tabIndex = 0
           log.setAttribute('aria-label', 'Conversation')
           log.setAttribute('role', 'log')
@@ -109,6 +112,7 @@ function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
       .catch(() => set('Agent runtime unavailable. Direct participation still works.'))
     return () => {
       mounted = false
+      disconnect?.()
     }
   }, [])
   return (
