@@ -59,3 +59,39 @@ test('two disjoint study rounds, balanced order and valid reports only', () => {
   volunteer.rounds[0].ms = 0
   assert.throws(() => summarize([mapper, volunteer]))
 })
+
+import { sensitivity } from '../src/robustness.mjs'
+import { summarize as performanceReport } from '../scripts/performance.mjs'
+import { readFileSync } from 'node:fs'
+
+test('dropping each area in turn preserves the ten-cell advantage and full coverage ties', () => {
+  const result = sensitivity(report.blocks, 10)
+  assert.equal(result.wins, 4)
+  assert.equal(result.low.toFixed(1), '28.7')
+  assert.equal(result.high.toFixed(1), '55.1')
+  assert.deepEqual(sensitivity(report.blocks, 48), { wins: 0, ties: 4, losses: 0, low: 0, high: 0 })
+  const areas = Object.values(report.blocks)
+  for (let n = 1; n < 48; n++) {
+    const s = sensitivity(report.blocks, n)
+    assert.equal(s.wins + s.ties + s.losses, 4)
+    assert.ok(s.low > 0)
+    assert.ok(areas.reduce((sum, b) => sum + b.density[n - 1] - b.random[n - 1], 0) > 0)
+  }
+})
+
+test('performance summary matches raw Chromium trials and rejects incomplete or invalid runs', () => {
+  const raw = readFileSync('docs/phase17.jsonl', 'utf8')
+  assert.deepEqual(performanceReport(raw), JSON.parse(readFileSync('docs/performance.json', 'utf8')))
+  const lines = raw.trim().split('\n')
+  assert.throws(() => performanceReport(lines.slice(0, -1).join('\n')))
+  for (const patch of [
+    { counts: [47] },
+    { repeat: 1 },
+    { ms: -1 },
+    { workers: [{ reused: false, transferBytes: null }] },
+  ]) {
+    const copy = lines.slice()
+    copy[1] = JSON.stringify({ ...JSON.parse(copy[1]), ...patch })
+    assert.throws(() => performanceReport(copy.join('\n')))
+  }
+})

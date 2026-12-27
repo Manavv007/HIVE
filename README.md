@@ -4,6 +4,8 @@
 
 [Explore inspection coverage and run an offline volunteer study](docs/impact.md). At ten cells per block, density ordering covered an expected 17.24 missed reference buildings versus 11.93 at random. Volunteer accuracy and time savings remain unmeasured.
 
+[Inspect the four-area sensitivity check and 20 browser trials](docs/phase17.md). Download the underlying runs from the Evidence site.
+
 **Give a minute to help a mapper find what changed.** Compare two Christchurch aerial surveys yourself or let an opt-in browser worker rank areas for review. Inspect the evidence behind each 60 m cell. Export curator-confirmed areas to GeoJSON.
 
 This is a runnable, local research pilot for the Open Agentic Web Challenge. The sample covers 48 cells over 0.1728 km² with real 2015–16 and 2025 images. A browser worker detects roof pixels in both surveys. Inspect candidate outlines separately from the areas a curator approves. No live emergency decisions or external map edits are made.
