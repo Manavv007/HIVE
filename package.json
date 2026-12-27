@@ -18,6 +18,7 @@
     "check:agents": "node .cache/cognizant/conformance/check_site.mjs http://localhost:4173/ --local-site --scripted-only",
     "demo": "node scripts/demo.mjs",
     "edge:build": "node scripts/edge.mjs",
+    "edge:partners": "playwright test --config playwright.edge.config.mjs",
     "study": "node scripts/study.mjs",
     "impact": "node scripts/impact.mjs --check"
   },
