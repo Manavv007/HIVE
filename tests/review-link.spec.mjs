@@ -14,7 +14,7 @@ test('misspelled review URLs use the configured origin in both Markdown and plai
       el.className = 'ns-msg bot ns-rich'
       if (rich) {
         const a = document.createElement('a')
-        a.href = bad
+        a.href = 'https://hive-mission.bhavsarmanav14.workers.dev/oneMinuteReview'
         a.textContent = 'Start'
         el.append(a)
       } else el.textContent = 'Visit ' + bad + '.'
@@ -31,4 +31,42 @@ test('misspelled review URLs use the configured origin in both Markdown and plai
   const mission = await opened
   await expect(mission).toHaveURL(expected)
   await expect(mission.getByText('Start reviewing')).toBeVisible()
+})
+
+test('short sessions and retries preserve the time limit without calling any partner', async ({
+  page,
+}) => {
+  const requests = []
+  await page.goto('http://localhost:4174/')
+  await expect(page.getByText('Browser agents ready')).toBeVisible()
+  await page.route('**/*', (route) => {
+    requests.push(route.request().url())
+    return route.abort()
+  })
+  const input = page.locator('#ns-input')
+  const send = page.locator('#ns-send')
+  const log = page.locator('#ns-msgs')
+  await input.fill('I have 20 seconds. Can I participate in a normal volunteer session?')
+  await input.press('Enter')
+  await expect(log).toContainText('20 seconds is too short')
+  await expect(log).toContainText('30 seconds')
+  await log.evaluate((el) => {
+    for (const [role, text] of [
+      ['user', 'I have 5 MB. What can I review?'],
+      ['bot', 'The agents did not finish within the 90 seconds each message gets.'],
+    ]) {
+      const node = document.createElement('div')
+      node.className = 'ns-msg ' + role
+      node.textContent = text
+      el.append(node)
+    }
+  })
+  await input.fill('try again')
+  await send.click()
+  await expect(input).toHaveValue('I have 5 MB. What can I review?')
+  await expect(log).toContainText('Original question restored')
+  await input.fill('Try that again')
+  await send.click()
+  await expect(log).toContainText('repeat the full question')
+  expect(requests).toEqual([])
 })
