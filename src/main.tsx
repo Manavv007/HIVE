@@ -1,3 +1,4 @@
+import { bindSessionQuestions } from './sessionQuestions'
 import { bindReviewLinks } from './reviewLinks'
 import { Field } from './field'
 import { Landing, BudgetCheck } from './Landing'
@@ -102,7 +103,18 @@ function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
         onReady(true)
         const log = document.getElementById('ns-msgs')
         if (log) {
-          if (role === 'host') disconnect = bindReviewLinks(log, links.reviewUrl)
+          const unbindLinks = role === 'host' ? bindReviewLinks(log, links.reviewUrl) : undefined
+          const unbindQuestions =
+            role === 'evidence'
+              ? undefined
+              : bindSessionQuestions(
+                  log,
+                  role === 'field' || (role === 'host' && links.selected === 'field'),
+                )
+          disconnect = () => {
+            unbindLinks?.()
+            unbindQuestions?.()
+          }
           log.tabIndex = 0
           log.setAttribute('aria-label', 'Conversation')
           log.setAttribute('role', 'log')

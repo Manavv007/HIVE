@@ -10,7 +10,8 @@ export function bindReviewLinks(log: HTMLElement, reviewUrl: string) {
     return a
   }
   const isReview = (s: string) =>
-    /https?:\/\/hive-(mission|field)\./i.test(s) && /[?&](mb=5\b|seconds=60\b|release=)/i.test(s)
+    /https?:\/\/hive-(mission|field)\./i.test(s) &&
+    /(?:\/oneMinuteReview\b|[?&](?:mb=5\b|seconds=60\b|release=))/i.test(s)
   function update() {
     for (const message of log.querySelectorAll('.ns-msg.bot.ns-rich')) {
       for (const a of message.querySelectorAll<HTMLAnchorElement>('a:not([data-review])')) {
