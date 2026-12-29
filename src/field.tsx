@@ -20,11 +20,35 @@ export function Field() {
   const [left, tick] = useState(60)
   const active = useRef<Claim | undefined>(undefined)
   const refresh = async (release: string) => {
-    const r = await fetch('/api/state', { cache: 'no-store' })
+    const r = await fetch('/api/state', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
     if (!r.ok) throw Error('Publisher unavailable')
     const state = await r.json()
     if (state.release !== release) throw Error('Mission changed. Reload this page.')
     count(state.open.review)
+    return state.open.review as number
+  }
+  async function checkAvailability(release: string) {
+    lock(true)
+    say('Checking availability…')
+    try {
+      const available = await refresh(release)
+      say(
+        available
+          ? 'Cells are available. You can start image review.'
+          : 'Checked at ' +
+              new Date().toLocaleTimeString() +
+              '. No cells are open right now. You can still practice without submitting.',
+      )
+    } catch (e) {
+      count(undefined)
+      say(
+        e instanceof Error && e.message.startsWith('Mission changed')
+          ? e.message
+          : 'Could not check availability. Please try again.',
+      )
+    } finally {
+      lock(false)
+    }
   }
   useEffect(() => {
     fetch('/pack.json', { cache: 'no-store' })
@@ -199,11 +223,8 @@ export function Field() {
               Start image review
             </button>
           ) : (
-            <button
-              className="button"
-              onClick={() => refresh(release).catch(() => say('Publisher unavailable'))}
-            >
-              Refresh availability
+            <button className="button" disabled={busy} onClick={() => checkAvailability(release)}>
+              {busy ? 'Checking…' : 'Refresh availability'}
             </button>
           )}
         </>
