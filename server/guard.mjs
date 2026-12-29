@@ -1,6 +1,7 @@
 import { demand } from './queue.mjs'
 
 const fields = new Map([
+  ['/api/rooms', []],
   ['/api/session', ['mode', 'seconds', 'mb']],
   ['/api/lease', []],
   ['/api/stop', []],
@@ -25,7 +26,7 @@ export class Guard {
     let entry = this.clients.get(ip)
     if (!entry) {
       demand(this.clients.size < this.capacity, 'Busy. Retry later.', 429)
-      entry = { writes: 0, starts: 0, curator: 0 }
+      entry = { writes: 0, starts: 0, curator: 0, rooms: 0 }
       this.clients.set(ip, entry)
     }
     demand(++entry[bucket] <= max, 'Too many requests', 429)

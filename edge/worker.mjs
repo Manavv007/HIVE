@@ -1,3 +1,4 @@
+import { lifetime, roomRoute, handleRoom } from '../server/rooms.mjs'
 import { Guard } from '../server/guard.mjs'
 import { DurableObject } from 'cloudflare:workers'
 import build from '../.edge/build.json'
@@ -74,6 +75,13 @@ export class Coordinator extends DurableObject {
         403,
       )
       const b = await this.guard.read(request.headers.get('cf-connecting-ip'), path, request.body)
+      if (!second && path === '/api/rooms') {
+        this.guard.take(request.headers.get('cf-connecting-ip'), 'rooms', 6)
+        demand(this.env.PAUSE !== '1', 'New sessions paused', 503)
+        const id = crypto.randomUUID()
+        const expires = await this.env.ROOMS.getByName(id).initialize()
+        return json({ id, expires })
+      }
       return json(
         command({
           path,
@@ -83,6 +91,50 @@ export class Coordinator extends DurableObject {
           queue: store,
           field: store,
           curator: this.env.CURATOR_KEY,
+          paused: () => this.env.PAUSE === '1',
+        }),
+      )
+    } catch (e) {
+      return error(e)
+    }
+  }
+}
+
+// Only the mission coordinator issues rooms. Expiration never touches the live store.
+export class Rehearsal extends DurableObject {
+  guard = new Guard()
+  async initialize() {
+    const expires = Date.now() + lifetime
+    await this.ctx.storage.setAlarm(expires)
+    return expires
+  }
+  async alarm() {
+    await this.ctx.storage.deleteAll()
+    this.queue = undefined
+  }
+  async fetch(request) {
+    try {
+      const route = roomRoute(new URL(request.url).pathname)
+      demand(route, 'Invalid room', 404)
+      if (request.method === 'POST')
+        demand(
+          request.headers.get('origin') === build.links.mission &&
+            request.headers.get('content-type') === 'application/json',
+          'Origin or type refused',
+          403,
+        )
+      const expires = await this.ctx.storage.getAlarm()
+      demand(expires > Date.now(), 'Room expired or unavailable', 410)
+      this.queue ??= new Queue(new DatabaseSync(this.ctx.storage))
+      return json(
+        await handleRoom({
+          room: { queue: this.queue, expires },
+          route,
+          method: request.method,
+          guard: this.guard,
+          ip: request.headers.get('cf-connecting-ip'),
+          stream: request.body,
+          key: request.headers.get('authorization'),
           paused: () => this.env.PAUSE === '1',
         }),
       )
@@ -102,6 +154,7 @@ export default {
     if (path === '/api/health' && request.method === 'GET')
       return json({
         role,
+        rehearsals: role === 'mission' && !!env.ROOMS,
         commit: build.commit,
         built: build.built,
         asOf: new Date().toISOString(),
@@ -110,6 +163,8 @@ export default {
       })
     if (path.startsWith('/api/')) {
       if (!['mission', 'field'].includes(role)) return json({ error: 'Mission API only' }, 404)
+      const route = roomRoute(path)
+      if (role === 'mission' && route) return env.ROOMS.getByName(route.id).fetch(request)
       return env.STORE.getByName(role).fetch(request)
     }
     if (env.CHAT_OFF === '1' && path.startsWith('/runtime/'))
