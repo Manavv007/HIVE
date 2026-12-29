@@ -126,13 +126,24 @@ export class Session {
       this.token = s.id
       if (!this.live()) return
       if (mode === 'review') return this.take()
-      this.guard(15000, 'Model setup took over 15 seconds. No cell was claimed.')
-      this.send({ message: 'Loading models and checking CPU speed…' })
+      // Keep the original opt-in deadline. Reserve five seconds for processing.
+      const setupMs = Math.min(120000, this.state.ends - Date.now() - 5000)
+      let stage = 'Starting the compute worker…'
+      clearTimeout(this.watchdog)
+      this.watchdog = window.setTimeout(() => {
+        const hint = seconds < 180 ? 'Try a longer session or image review.' : 'Try image review.'
+        this.stop('Setup timed out. Last step: ' + stage + ' No cell was claimed. ' + hint, true)
+      }, setupMs)
+      this.send({ message: stage })
       this.worker = new Worker(new URL('./inference.ts', import.meta.url), { type: 'module' })
       this.worker.onerror = () => this.stop('Browser compute unavailable. Try review mode.', true)
       this.worker.onmessage = ({ data }) => {
         if (!this.live()) return
         if (data.error) return this.stop(data.error, true)
+        if (data.stage) {
+          stage = data.stage
+          return this.send({ message: stage })
+        }
         if (data.ready) {
           this.send({ stats: data.stats })
           if (data.stats.probeMs > 2000)

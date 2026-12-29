@@ -11,12 +11,13 @@ const runtime = {
 }
 const started = performance.now()
 // Reject oversized and truncated assets before handing them to the runtime.
-async function readBounded(res: Response, limit: number) {
+async function readBounded(res: Response, limit: number, download = false) {
   if (!res.ok || !res.body || Number(res.headers.get('content-length')) > limit)
     throw Error('Missing or oversized asset')
   const stream = res.body.getReader()
   const parts: Uint8Array<ArrayBuffer>[] = []
-  let size = 0
+  let size = 0,
+    last = 0
   for (;;) {
     const { done, value } = await stream.read()
     if (done) break
@@ -25,14 +26,28 @@ async function readBounded(res: Response, limit: number) {
       await stream.cancel()
       throw Error('Asset exceeded session limit')
     }
+    if (download && (size - last >= 250000 || size === limit)) {
+      last = size
+      postMessage({
+        stage:
+          'Downloading CPU runtime · ' +
+          (size / 1e6).toFixed(2) +
+          ' / ' +
+          (limit / 1e6).toFixed(2) +
+          ' MB',
+      })
+    }
     parts.push(value)
   }
   return new Blob(parts).arrayBuffer()
 }
 async function verified(name: keyof typeof pack | 'wasm', cached?: Response) {
   const spec = name === 'wasm' ? runtime : pack[name]
+  const download = name === 'wasm' && !cached
+  if (download) postMessage({ stage: 'Waiting for the CPU runtime download…' })
   const res = cached ?? (await fetch(name === 'wasm' ? wasm : '/data/' + name))
-  const raw = await readBounded(res, spec.bytes)
+  const raw = await readBounded(res, spec.bytes, download)
+  if (name === 'wasm') postMessage({ stage: 'Verifying CPU runtime…' })
   const hex = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)), (n) =>
     n.toString(16).padStart(2, '0'),
   ).join('')
@@ -61,14 +76,18 @@ async function loadRuntime() {
   return { binary, reused: false }
 }
 async function prepare() {
+  postMessage({ stage: 'Checking saved CPU runtime…' })
   const { binary, reused } = await loadRuntime()
   ort.env.wasm.wasmBinary = binary
+  postMessage({ stage: 'Loading change model…' })
   const net = await ort.InferenceSession.create(new Uint8Array(await verified('change.onnx')), {
     executionProviders: ['wasm'],
   })
+  postMessage({ stage: 'Loading roof model…' })
   const roof = await ort.InferenceSession.create(new Uint8Array(await verified('roof.onnx')), {
     executionProviders: ['wasm'],
   })
+  postMessage({ stage: 'Preparing aerial images…' })
   const layers = await Promise.all(
     (['before.webp', 'after.webp'] as const).map(async (name) => {
       const image = await createImageBitmap(new Blob([await verified(name)]))
@@ -79,6 +98,7 @@ async function prepare() {
     }),
   )
   // Warm the CPU backend without inspecting a volunteer task or holding a lease.
+  postMessage({ stage: 'Checking CPU speed…' })
   const t = performance.now()
   await segment(
     roof,

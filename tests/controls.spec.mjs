@@ -26,9 +26,12 @@ test('a stalled runtime times out before leasing and offers review without auto-
   await startCompute(page)
   await pending
   const stop = page.waitForResponse('**/api/stop')
-  await page.clock.fastForward(15001)
+  await page.clock.fastForward(16000)
+  await expect(page.getByText(/Waiting for the CPU runtime download/)).toBeVisible()
+  expect(leases).toBe(0)
+  await page.clock.fastForward(40000)
   await stop
-  await expect(page.getByText(/Model setup took over/)).toBeVisible()
+  await expect(page.getByText(/Setup timed out/)).toBeVisible()
   await page.getByText('Choose image review').click()
   await expect(page.getByText('Start reviewing')).toBeVisible()
   expect(sessions).toBe(1)
