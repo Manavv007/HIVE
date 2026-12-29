@@ -36,8 +36,16 @@ for (const role of roles) {
     preview_urls: false,
     vars: { ROLE: role },
     assets: { directory: './' + role, binding: 'ASSETS', run_worker_first: true, html_handling: 'none' },
-    durable_objects: { bindings: [{ name: 'STORE', class_name: 'Coordinator' }] },
-    migrations: [{ tag: 'v1', new_sqlite_classes: ['Coordinator'] }],
+    durable_objects: {
+      bindings: [
+        { name: 'STORE', class_name: 'Coordinator' },
+        ...(role === 'mission' ? [{ name: 'ROOMS', class_name: 'Rehearsal' }] : []),
+      ],
+    },
+    migrations: [
+      { tag: 'v1', new_sqlite_classes: ['Coordinator'] },
+      ...(role === 'mission' ? [{ tag: 'v2', new_sqlite_classes: ['Rehearsal'] }] : []),
+    ],
   })
   console.log(role, links[role])
 }

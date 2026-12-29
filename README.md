@@ -122,3 +122,18 @@ See [test results and limitations](docs/verification.md), [raw timings](docs/ses
 ### Data credits
 
 Imagery via Toitū Te Whenua Land Information New Zealand. Christchurch City Council / AAM NZ (2015–16) and Environment Canterbury / Aerial Surveys (2025). The roof model and evaluation also use Environment Canterbury / Landpro (2020–21) and NZ Building Outlines © 2016 Crown copyright, Land Information New Zealand. See [training sources](geo/roof/README.md). HIVE resampled, mosaicked and compressed the images. Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [source links and modifications](geo/README.md). No institutional endorsement is implied.
+
+### Repeatable mobile and compute tests
+
+On the mission site choose **Create rehearsal room**, even when the public queue is empty.
+Use **Invite** and scan the QR code from a second device, or share the room link.
+Anyone with the link can participate for one hour. Keep both pages visible and start
+image review on each device to compare cell IDs. Share compute runs the same browser
+model on a separate 48-cell queue. Room activity stays out of public counts and exports.
+**Start fresh room** creates another queue and invite while existing guests keep their
+original room until expiry. **Exit rehearsal** returns to the public board.
+
+Local Node rooms live in memory until expiry or restart. The mission Worker uses a
+separate SQLite Durable Object per room with an expiry alarm (migration v2).
+Room traffic counts toward Cloudflare usage. The public health check reports binding
+availability and warns when a queue is empty without creating sessions.

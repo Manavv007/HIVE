@@ -26,7 +26,17 @@ import {
   MoveHorizontal,
   Square,
 } from 'lucide-react'
-import { Session, label, post, type Mode, type Tile, type Snapshot, type Progress } from './session'
+import {
+  room,
+  api,
+  Session,
+  label,
+  post,
+  type Mode,
+  type Tile,
+  type Snapshot,
+  type Progress,
+} from './session'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 
@@ -37,7 +47,7 @@ const reviewOnly = params.has('mb') && requestedBudget !== 50
 // Start the module alongside config. Browser load now accounts for the panel
 // download while the rest of the app can render independently.
 const practice = params.get('practice')
-if (!reviewOnly && !practice) {
+if (!room && !reviewOnly && !practice) {
   const runtime = document.createElement('script')
   runtime.type = 'module'
   runtime.src = '/runtime/index.js'
@@ -185,7 +195,7 @@ function Modal({
 }
 function Share({ close }: { close: () => void }) {
   const [qr, set] = useState('')
-  const url = location.origin + '/'
+  const url = location.origin + (room ? '/?room=' + room : '/')
   useEffect(() => {
     import('qrcode').then((q) => q.toDataURL(url, { width: 220 })).then(set)
   }, [])
@@ -557,7 +567,7 @@ function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?:
         works. Model checks verify numerical consistency only.
       </p>
       {t.computeId && <small>Compute receipt {t.computeId}</small>}
-      <Decisions t={t} />
+      {!room && <Decisions t={t} />}
     </Modal>
   )
 }
@@ -612,7 +622,39 @@ function Contributions({ s, inspect }: { s: Snapshot; inspect: (tile: number) =>
     </section>
   )
 }
+function RoomButton() {
+  const [busy, lock] = useState(false)
+  const [error, report] = useState('')
+  async function create() {
+    lock(true)
+    try {
+      const res = await fetch('/api/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+        redirect: 'error',
+        signal: AbortSignal.timeout(12000),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.id) throw Error()
+      location.assign('/?room=' + encodeURIComponent(data.id))
+    } catch {
+      lock(false)
+      report('Could not create a room. Try again later.')
+    }
+  }
+  return (
+    <>
+      <button className="button" disabled={busy} onClick={create}>
+        {busy ? 'Creating…' : room ? 'Start fresh room' : 'Create rehearsal room'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </>
+  )
+}
 function Mission() {
+  const [expired, expire] = useState(false)
+  const [expires, until] = useState(0)
   const [s, set] = useState<Snapshot>()
   const [online, connect] = useState(false)
   const [mode, select] = useState<Mode>('review')
@@ -626,7 +668,7 @@ function Mission() {
     if (outlineData) return visible(!show)
     wait('Loading…')
     try {
-      const r = await fetch('/api/outlines')
+      const r = await fetch(api('outlines'))
       if (!r.ok) throw Error()
       saveOutlines(await r.json())
       visible(true)
@@ -658,7 +700,9 @@ function Mission() {
       connect(true)
     }
     const polling =
-      location.hostname.endsWith('.trycloudflare.com') || import.meta.env.VITE_HIVE_POLL === '1'
+      !!room ||
+      location.hostname.endsWith('.trycloudflare.com') ||
+      import.meta.env.VITE_HIVE_POLL === '1'
     const events = polling ? null : new EventSource('/api/events')
     let closed = false,
       timer: number
@@ -668,9 +712,22 @@ function Mission() {
         return
       }
       try {
-        const r = await fetch('/api/state', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+        const r = await fetch(api('state'), { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+        if (room && r.status === 410) {
+          if (!closed) {
+            connect(false)
+            expire(true)
+            run.current?.stop('Room expired')
+          }
+          return
+        }
         if (!r.ok) throw Error()
         const data = await r.text()
+        if (room) {
+          const state = JSON.parse(data)
+          if (!state.rehearsal) throw Error()
+          until(state.expires)
+        }
         if (!closed) receive(data)
       } catch {
         if (!closed) connect(false)
@@ -716,6 +773,22 @@ function Mission() {
   }
   return (
     <>
+      {room && (
+        <section className="roomBanner">
+          <strong>Rehearsal · {room.slice(0, 8)}</strong>
+          <p>
+            {expired
+              ? 'Room expired or unavailable.'
+              : 'Only people with the link can join. Reviews and CPU results stay separate from public work. Use Invite to pair devices.'}
+          </p>
+          {!!expires && !expired && (
+            <small>
+              Expires at {new Date(expires).toLocaleTimeString()} · A fresh room needs a new invite.
+            </small>
+          )}
+          {(!p || p.finished) && <RoomButton />}
+        </section>
+      )}
       <div className="title row">
         <div>
           <small className="eyebrow">
@@ -725,7 +798,7 @@ function Mission() {
         </div>
         <span className="live">
           <i className={online ? 'on' : ''} />
-          {online ? 'Live queue' : 'Reconnecting'}
+          {expired ? 'Expired' : online ? (room ? 'Room connected' : 'Live queue') : 'Reconnecting'}
         </span>
       </div>
       <div className={blinded ? 'layout reviewing' : 'layout'}>
@@ -794,6 +867,14 @@ function Mission() {
                     : 'Start computing'}
                 <ArrowRight size={20} />
               </button>
+              {!room && (
+                <>
+                  <RoomButton />
+                  <small>
+                    Try real compute or pair devices for one hour without using public tasks.
+                  </small>
+                </>
+              )}
               <a className="practiceLink" href="/?practice=mission">
                 Practice without submitting
               </a>
@@ -879,10 +960,12 @@ function Mission() {
       <section className="board box">
         <div className="row">
           <h2>Mission progress</h2>
-          <a className="text" download="hive-review-areas.geojson" href="/api/export">
-            <Download size={16} />
-            Confirmed areas
-          </a>
+          {!room && (
+            <a className="text" download="hive-review-areas.geojson" href="/api/export">
+              <Download size={16} />
+              Confirmed areas
+            </a>
+          )}
         </div>
         <div className="stats">
           {[
@@ -942,10 +1025,10 @@ function Mission() {
           <span>Reviewed</span>
           <span>Confirmed</span>
         </div>
-        {s && !blinded && <Inbox s={s} inspect={view} />}
+        {!room && s && !blinded && <Inbox s={s} inspect={view} />}
         {s && !blinded && <Contributions s={s} inspect={view} />}
         {!!s?.quarantined && <p>{s.quarantined} mismatched result(s) quarantined.</p>}
-        {models === 48 && !blinded && (
+        {!room && models === 48 && !blinded && (
           <div className="proposals">
             <div>
               <strong>Roof candidates</strong>
@@ -1079,7 +1162,7 @@ function OtherSite() {
 function App() {
   const [share, toggle] = useState(false)
   const [ready, setReady] = useState(false)
-  const [chat, enable] = useState(!reviewOnly)
+  const [chat, enable] = useState(!reviewOnly && !room)
   return (
     <>
       <header>
@@ -1097,7 +1180,9 @@ function App() {
                   ? 'Image review'
                   : 'Evidence'}
           </span>
-          {chat && !ready ? (
+          {room ? (
+            <a href="/">Exit rehearsal</a>
+          ) : chat && !ready ? (
             <span className="text" role="status">
               Agent setup
             </span>
@@ -1121,6 +1206,8 @@ function App() {
             <p>Mission changed. Return to the host for a fresh check.</p>
           ) : params.has('mb') && (!Number.isFinite(requestedBudget) || requestedBudget < 5) ? (
             <p>This session needs at least 5 MB. No work started.</p>
+          ) : room === 'invalid' ? (
+            <p>Invalid rehearsal link. Ask for a new invite.</p>
           ) : (
             <Mission />
           )

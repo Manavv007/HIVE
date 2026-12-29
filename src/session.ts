@@ -43,8 +43,17 @@ export type Snapshot = {
   related: number[]
   reviewOrder: number[]
 }
+const requestedRoom =
+  typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('room')
+export const room =
+  requestedRoom === null
+    ? null
+    : /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(requestedRoom)
+      ? requestedRoom
+      : 'invalid'
+export const api = (path: string) => (room ? '/api/rooms/' + room + '/' : '/api/') + path
 export async function post(path: string, body: object, key?: string, signal?: AbortSignal) {
-  const r = await fetch('/api/' + path, {
+  const r = await fetch(api(path), {
     method: 'POST',
     redirect: 'error',
     signal,

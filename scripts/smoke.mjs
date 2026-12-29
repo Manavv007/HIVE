@@ -75,10 +75,12 @@ export async function smoke(build) {
     )
     if (role === 'mission' || role === 'field') {
       const queue = await (await get('/api/state')).json()
-      assert.ok(
-        Object.values(queue.open).some((n) => n > 0),
-        role + ' has no remaining tasks',
-      )
+      if (role === 'mission') assert.equal(state.rehearsals, true)
+      for (const mode of role === 'mission' ? ['compute', 'review'] : ['review']) {
+        const count = queue.open[mode]
+        assert.ok(Number.isInteger(count) && count >= 0)
+        if (!count) console.warn(role, mode, 'queue exhausted')
+      }
     }
     await get('/notices.txt')
     console.log(role, origin, state.commit, state.asOf)

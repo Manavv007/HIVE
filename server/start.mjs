@@ -1,3 +1,6 @@
+import { Rooms, roomRoute, handleRoom } from './rooms.mjs'
+const rooms = new Rooms()
+setInterval(() => rooms.clean(), 60000).unref()
 import { Guard } from './guard.mjs'
 import { command } from './commands.mjs'
 import { production, origins, release, paused } from './release.mjs'
@@ -119,6 +122,7 @@ for (const [i, role] of pages.entries()) {
         const { latencies, ...counts } = metrics
         return json({
           role,
+          rehearsals: role === 'mission',
           commit: release.commit,
           built: release.built,
           asOf: new Date().toISOString(),
@@ -140,6 +144,39 @@ for (const [i, role] of pages.entries()) {
       if (req.method === 'GET' && !path.startsWith('/api/')) return serve(role, req, res)
       const second = role === 'field'
       demand(role === 'mission' || second, 'Mission API only', 404)
+      if (!second && (path === '/api/rooms' || path.startsWith('/api/rooms/'))) {
+        const ip = production
+          ? (req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()
+          : req.socket.remoteAddress
+        if (req.method === 'POST')
+          demand(
+            req.headers.origin === (production ? origins[i] : 'http://' + req.headers.host) &&
+              req.headers['content-type'] === 'application/json',
+            'Origin or type refused',
+            403,
+          )
+        if (path === '/api/rooms') {
+          demand(req.method === 'POST', 'POST required', 405)
+          await guards[i].read(ip, path, req.iterator({ destroyOnReturn: false }))
+          guards[i].take(ip, 'rooms', 6)
+          demand(!paused('pause'), 'New sessions paused', 503)
+          return json(rooms.create())
+        }
+        const route = roomRoute(path)
+        demand(route, 'Invalid rehearsal route', 404)
+        return json(
+          await handleRoom({
+            room: rooms.get(route.id),
+            route,
+            method: req.method,
+            guard: guards[i],
+            ip,
+            stream: req.iterator({ destroyOnReturn: false }),
+            key: req.headers.authorization,
+            paused,
+          }),
+        )
+      }
       if (req.method === 'GET' && path === '/api/availability') {
         demand(req.headers.origin === hostOrigin, 'Host origin denied', 403)
         res.setHeader('Access-Control-Allow-Origin', hostOrigin)

@@ -69,4 +69,16 @@ for (const mode of ['review', 'compute']) {
 const release = field.release
 const { token } = await ok('field', '/api/review', { action: 'start', release, seconds: 60, mb: 5 })
 await ok('field', '/api/review', { action: 'vote', token, release, vote: 'visible' })
-console.log('Four local Workers passed. Synthetic fixtures only.')
+const { id: room } = await ok('mission', '/api/rooms', {})
+const base = '/api/rooms/' + room
+assert.equal((await ok('mission', base + '/state')).open.compute, 48)
+const { id: key } = await ok('mission', base + '/session', { mode: 'review', seconds: 60, mb: 5 })
+const job = await ok('mission', base + '/lease', {}, key)
+assert.equal(
+  (await ok('mission', base + '/result', { id: job.id, tile: job.tile, value: 'unsure' }, key)).status,
+  'recorded',
+)
+assert.equal((await ok('mission', '/api/state')).open.compute, 47)
+assert.equal((await api('mission', base + '/session', {}, null, links.field)).status, 403)
+assert.equal((await api('mission', '/api/rooms/' + crypto.randomUUID() + '/state')).status, 410)
+console.log('Four local Workers and rehearsal isolation passed. Synthetic fixtures only.')
