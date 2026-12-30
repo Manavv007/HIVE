@@ -1,18 +1,27 @@
-# HIVE
+# HIVE • One minute for a clearer map
 
-[Submission kit and architecture](docs/submission/README.md)
+A mapper can check ten of 48 cells. A volunteer can spare one minute. HIVE connects them across websites. Browser agents check a data budget, ask permission to read a publisher’s queue and leave the decision to start with the volunteer.
 
-[Release audit and reviewer walkthrough](docs/audit.md) · [Volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/)
+[Open the volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/) · [Inspect the evidence](https://hive-evidence.bhavsarmanav14.workers.dev/) · [Judge walkthrough](docs/submission/judge-review.md) · [Architecture](docs/submission/README.md)
 
-[Practice on Christchurch imagery](https://hive-host.bhavsarmanav14.workers.dev/?practice=mission) · [Practice on Pointe-Noire imagery](https://hive-host.bhavsarmanav14.workers.dev/?practice=field). No key or open task required. Choices stay in this tab.
+## Try it in a minute
 
-[Free Workers hosting and submission checks](docs/judging.md) · [Temporary demos and server deployment](docs/release.md) · [Software licence](LICENSE) · [Third-party credits](NOTICE) · [Safety and incident response](SECURITY.md)
+1. **Check your budget.** In the hub, try 1, 5 and 50 MB. The local tool shows which activities fit. These limits cover session assets. Page loads, chat and network overhead are extra.
+2. **Choose what to share.** With a configured model, ask “Which Christchurch tasks are open?” Inspect the proposed question before allowing or declining contact. Chat sends messages and tool results to your provider and requires a key and available quota. Without a key, **View open tasks** reads public counts directly.
+3. **Test a full queue without taking public work.** On the [mission site](https://hive-mission.bhavsarmanav14.workers.dev/), choose **Create rehearsal room**. Use **Invite** on a second device. Try review on one device and CPU compute on the other. Rooms expire after one hour. [Details](#repeatable-mobile-and-compute-tests).
+4. **Check what counted.** The board separates model checks, human reviews and confirmed changes. Only curators can confirm an area. A prediction alone cannot establish change.
+
+For a quick image comparison, try [Christchurch](https://hive-host.bhavsarmanav14.workers.dev/?practice=mission) or [Pointe-Noire](https://hive-host.bhavsarmanav14.workers.dev/?practice=field). Practice never claims a task. [Add a publisher](examples/publisher/README.md) to connect your own survey.
+
+[Deployment](docs/judging.md) · [Server guide](docs/release.md) · [License](LICENSE) · [Credits](NOTICE) · [Security](SECURITY.md)
+
+## What the trial measured
 
 [Explore inspection coverage and run an offline volunteer study](docs/impact.md). At ten cells per block, density ordering covered an expected 17.24 missed reference buildings versus 11.93 at random. Volunteer accuracy and time savings remain unmeasured.
 
 [Inspect the four-area sensitivity check and 20 browser trials](docs/phase17.md). Download the underlying runs from the Evidence site.
 
-**Give a minute to help a mapper find what changed.** Compare two Christchurch aerial surveys yourself or let an opt-in browser worker rank areas for review. Inspect the evidence behind each 60 m cell. Export curator-confirmed areas to GeoJSON.
+Each Christchurch cell covers 60 m × 60 m. An opt-in CPU worker analyzes the images. Mappers can export curator-confirmed areas to GeoJSON.
 
 This is a runnable, local research pilot for the Open Agentic Web Challenge. The sample covers 48 cells over 0.1728 km² with real 2015–16 and 2025 images. A browser worker detects roof pixels in both surveys. Inspect candidate outlines separately from the areas a curator approves. No live emergency decisions or external map edits are made.
 

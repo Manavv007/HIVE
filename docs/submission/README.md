@@ -1,6 +1,6 @@
 # HIVE · Submission kit
 
-[Devpost draft](devpost.md) · [Recording script](demo.md) · [Release audit](../audit.md)
+[Devpost draft](devpost.md) · [Recording script](demo.md) · [Judge walkthrough and release audit](judge-review.md)
 
 Use the [volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/) as the project URL. The screenshots below come from a local production build of 83bc957. The two practice views use real survey imagery and record no votes. Preserve the visible image credits and include [attribution](../../NOTICE).
 

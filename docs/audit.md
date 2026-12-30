@@ -1,3 +1,5 @@
+> Historical review. See the [29 December audit](submission/judge-review.md) for release 4287c53.
+
 # HIVE submission audit · 27 December 2026
 
 **Decision: ready for a release rehearsal. Submission remains open.** The last participant-reported public deployment used 0ff6f1d. The browser and Worker tests below cover local builds. A pass on an older release cannot certify the next upload.

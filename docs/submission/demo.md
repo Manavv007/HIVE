@@ -1,15 +1,37 @@
-# HIVE · 110-second recording plan
+# HIVE • 1 minute 47 seconds
 
-Record in your own voice. Set up your provider key privately before recording and keep settings closed. Rehearse with a real response. Use only the counts and outcomes actually visible. Keep imagery credits visible. No soundtrack is needed.
+## Recording your explanation
 
-| Time | Browser footage | Suggested narration |
-| --- | --- | --- |
-| 0–12 s | Drag the Christchurch divider. | “Look at these two aerial surveys. A mapper has time to check ten cells out of 48. Where should they look first? And what if I can give them just one minute?” |
-| 12–28 s | Open Ask HIVE. Try 5 MB, then 50 MB. | “I built HIVE to match volunteer resources with mapping work. Five megabytes lets me review images. With fifty, I can also offer my browser’s CPU. This tool checks eligibility locally.” |
-| 28–48 s | Ask “I have one minute and 5 MB. What work is available?” Show the consent card. Approve and show the reply. | “Only the publisher knows what’s open. Notice the short public question here. I choose whether the guide may ask it. The mission agent reads its own queue, and my provider key never goes to that publisher.” |
-| 48–69 s | Show the response, then open Christchurch practice. Compare the images and mark a roof. | “Permission to ask never starts work. I’m using practice here so I won’t consume a public task. I can pin a possible change or choose Unsure. A live observation would still need curator review.” |
-| 69–82 s | Switch to Pointe-Noire practice. | “This publisher has only one survey, so it asks about visibility. I’ve shared the publisher starter so another developer can reproduce this workflow.” |
-| 82–103 s | Evidence, ten cells across four blocks. Select 029031 and one cell. | “At ten inspections, density ordering covered about seventeen missed reference buildings per block, compared with twelve at random. But look at this block. At one inspection, random wins. We still need to measure what volunteers actually find.” |
-| 103–110 s | Return to the hub. | “HIVE gives volunteers a choice and mappers a way to inspect the evidence behind it.” |
+Record your own voice in English. Use the cues as notes and explain the decisions in your own words. The [challenge overview](https://cognizant-agenticweb.devpost.com/) requires the entrant to explain the project and excludes AI-generated narration. The captioned cut needs this recording before publication. Start the voice track at zero and leave the credits visible. No backing track is needed.
 
-If chat is unavailable, demonstrate the direct public lookup and identify it explicitly as the keyless finder. Record the agent segment separately when the provider works. Never present a scripted reply as live inference. If a queue is empty, show its real status and continue with practice.
+| Start | Voice cue |
+| --- | --- |
+| 0:00 | A mapper can only check ten of these forty-eight squares. Where should they start? And what can I contribute in one minute? |
+| 0:09 | HIVE checks my budget in the browser. One megabyte is too little. Five lets me review photos. With fifty I can also share my CPU. |
+| 0:21 | Watch what crosses the boundary between websites. In this test the model is scripted. The permission prompt and the connection are real. I approve one question about the queue. |
+| 0:33 | With no model key, I can check availability directly. |
+| 0:38 | I’ve opened a rehearsal room. A second device can join by QR code. I decide when computation starts. |
+| 0:47 | Here’s the run sped up. My browser checks roofs locally and sends results back. All forty-eight checks are recorded inside this room. |
+| 0:57 | These amber outlines could be changes, shadows or alignment errors. A person needs to compare the photos. |
+| 1:03 | I’m unsure here. The board records my review separately. Zero changes have been confirmed. |
+| 1:12 | Pointe-Noire has just one survey. This publisher asks whether we can see a roof at all. |
+| 1:19 | Back to those ten inspections. Across four test blocks, density ordering covered about seventeen missed buildings per block, versus twelve at random. |
+| 1:30 | Check every cell and they tie. We still need to measure what volunteers actually find. |
+| 1:35 | Give a minute. Help a mapper decide where to look. |
+| 1:40 | Leave seven seconds for credits. |
+
+## YouTube details
+
+**Title** — HIVE | What can one minute of browser time do for a mapper?
+
+**Description**
+
+Try HIVE at https://hive-host.bhavsarmanav14.workers.dev/ and inspect the source at https://github.com/Manavv007/HIVE. Choose a task under a data budget or open a one-hour room at https://hive-mission.bhavsarmanav14.workers.dev/. No public task or model key is needed for rehearsal.
+
+Captured from a local browser build. At 0:21–0:33 the test router scripts model calls while the actual browser runtime requests permission and reads a separate mission server. The direct finder uses no model. CPU processing is time-compressed. Queue counts are local examples. The comparison measures reference omissions in inspected cells.
+
+Christchurch images via Toitū Te Whenua LINZ, Christchurch City Council / AAM NZ, Environment Canterbury / Aerial Surveys and Landpro. NZ Building Outlines © Crown copyright, Land Information New Zealand. Pointe-Noire via Open Cities AI Challenge, Open Cities Africa / GFDRR, Tier 1 f49f31. Imagery cropped, resampled and compressed under https://creativecommons.org/licenses/by/4.0/. Credits and modifications at https://github.com/Manavv007/HIVE/blob/main/NOTICE and https://github.com/Manavv007/HIVE/tree/main/geo.
+
+## Before publishing
+
+For a stronger live demonstration, replace the consent test with your own successful conversation if available. Keep the exact disclosure for whichever footage you show. Close settings, hide credentials and use only real counts. Confirm rights to all visible material. Use public YouTube visibility and test the link signed out before entering it on Devpost.
