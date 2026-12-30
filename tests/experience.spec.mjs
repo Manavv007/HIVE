@@ -32,7 +32,7 @@ test('comparing a cell preserves an optional pin without submitting it', async (
   await page.getByText('Side by side', { exact: true }).click()
   await expect(page.getByText(/Pin on 2025 · 64, 64/)).toBeVisible()
   await page.getByText('Stop session').click()
-  await expect(page.getByRole('heading', { name: '0 recorded' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No confirmed results yet' })).toBeVisible()
 })
 
 test('the guide runs its budget tool without chat or publisher contact', async ({ page }) => {

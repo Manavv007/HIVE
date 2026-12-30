@@ -155,15 +155,24 @@ export function Field() {
     if (!task) return
     lock(true)
     try {
-      await post(
+      const receipt = await post(
         'review',
         { action: 'vote', token: task.token, vote: choice, release },
         undefined,
         AbortSignal.timeout(8000),
       )
+      if (receipt?.tile !== task.tile || receipt.vote !== choice) throw Error('Receipt mismatch')
       active.current = undefined
       display(undefined)
-      say('Observation saved. This is an unverified report.')
+      const answer =
+        choice === 'visible' ? 'Roof visible' : choice === 'none' ? 'No roof visible' : 'Unsure'
+      say(
+        'Observation saved · Photo ' +
+          (task.tile + 1) +
+          ' · ' +
+          answer +
+          '. Your answer helps mappers judge image clarity. It appears in the unverified export and does not confirm a building change.',
+      )
       void refresh(release).catch(() => count(undefined))
     } catch {
       say('Could not confirm the save. Retry the same choice or check the export.')

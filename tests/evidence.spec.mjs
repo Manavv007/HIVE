@@ -42,6 +42,7 @@ test('lost acknowledgement, pinned report, curator gate, offline evidence and un
     await expect(page.getByText(/1 recorded/i)).toBeVisible()
     await page.getByText('Stop session').click()
     expect(sent[0]).toEqual(sent[1])
+    await expect(page.getByText('Session receipts (1)')).toBeVisible()
     await page.getByLabel('View A1', { exact: true }).click()
     await expect(page.getByText(/Reviewer pin/)).toBeVisible()
     await page.getByText('Curator decision').click()

@@ -13,10 +13,14 @@ test('phone review, curator gate and GeoJSON with no model download', async ({ p
   await page.getByText('Changed', { exact: true }).click()
   await expect(page.getByText(/1 RECORDED/i)).toBeVisible()
   await page.getByText('Stop session').click()
-  await expect(page.getByRole('heading', { name: '1 recorded' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'You reviewed 1 area' })).toBeVisible()
   const geo = () => page.evaluate(async () => await (await fetch('/api/export')).json())
   expect((await geo()).features).toHaveLength(0)
-  await page.getByLabel(cell.replace(/^Cell /, 'View '), { exact: true }).click()
+  const saved = page.getByRole('region', { name: 'Your saved work' })
+  await expect(saved).toContainText('Awaiting a curator')
+  await saved.getByRole('button', { name: /Inspect/ }).click()
+  await expect(page.getByRole('dialog', { name: cell })).toBeVisible()
+  await expect(page.getByText(/A curator must confirm/)).toBeVisible()
   await page.getByText('Curator decision').click()
   await page.getByLabel('Curator key').fill('wrong')
   await page.getByText('Save decision').click()
@@ -25,6 +29,26 @@ test('phone review, curator gate and GeoJSON with no model download', async ({ p
   await page.getByText('Save decision').click()
   await expect(page.getByText('Decision recorded')).toBeVisible()
   expect((await geo()).features).toHaveLength(1)
+  await expect(page.getByRole('dialog').getByText('Change confirmed', { exact: true })).toBeVisible()
+  await expect(page.getByText('Download all confirmed areas')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(saved).toContainText('Change confirmed')
+  for (const [decision, status] of [
+    ['same', 'Confirmed unchanged'],
+    ['rejected', 'Report rejected'],
+    ['pending', 'Awaiting a curator'],
+  ]) {
+    await saved.getByRole('button', { name: /Inspect/ }).click()
+    await page.getByText('Curator decision').click()
+    await page.getByLabel('Decision', { exact: true }).selectOption(decision)
+    await page.getByLabel('Curator key').fill('local-test-only')
+    await page.getByText('Save decision').click()
+    await expect(page.getByText('Decision recorded')).toBeVisible()
+    await expect(saved).toContainText(status)
+    await expect(page.getByText('Download all confirmed areas')).toHaveCount(0)
+    expect((await geo()).features).toHaveLength(0)
+    await page.keyboard.press('Escape')
+  }
   expect(models).toEqual([])
 })
 test('two real workers complete distinct tasks with reproducible CPU results', async ({ browser }) => {
