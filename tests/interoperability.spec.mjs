@@ -111,6 +111,7 @@ for (const exhaust of [false, true])
         expect(answer).toContain('review eligible')
         expect(JSON.stringify(calls.at(-1))).toContain('review only')
         expect(JSON.stringify(calls)).toContain('oneMinuteReviewUrl')
+        await expect(page.getByText(/Last guide check/)).toContainText('5 MB')
       }
     },
   )

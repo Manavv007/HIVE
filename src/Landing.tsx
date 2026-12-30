@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import './landing.css'
+import { TaskMatch, budget } from './TaskMatch'
 
 export function Landing({
   publisher,
@@ -75,6 +76,9 @@ export function Landing({
               <ArrowRight />
             </a>
           </div>
+          <a href="#match" className="practiceLink">
+            Find my task · Compare projects without a key ↓
+          </a>
           <small className="limits">Budgets cover task files. Page loads and chat use extra data.</small>
         </div>
         <div className="surveyPreview">
@@ -131,9 +135,10 @@ export function Landing({
           </div>
         </div>
       </section>
+      <TaskMatch tasks={tasks} field={field} selected={selected} />
       <section className="explore" aria-label="Find open tasks">
         <div>
-          <h2>Check for open tasks</h2>
+          <h2>Check a single project</h2>
           <p>
             Choose a project to preview its photos above. Check how many reviews are available or
             practice without sending an answer.
@@ -157,14 +162,6 @@ export function Landing({
   )
 }
 
-type BudgetTool = {
-  name: string
-  effect: string
-  execute: (input: {
-    mb: number
-  }) => Promise<{ fits: string[]; modes: Record<string, string>; reviewMB: number }>
-}
-
 export function BudgetCheck({ selected }: { selected: string }) {
   const [answer, setAnswer] = useState('')
   const [busy, setBusy] = useState(false)
@@ -172,12 +169,7 @@ export function BudgetCheck({ selected }: { selected: string }) {
     setBusy(true)
     setAnswer('Checking your budget…')
     try {
-      const { registerActions } = await import(/* @vite-ignore */ String('/actions.js'))
-      const tools: BudgetTool[] = []
-      registerActions({ register: (tool: BudgetTool) => tools.push(tool) })
-      const tool = tools.find((t) => t.name === 'estimate_budget' && t.effect === 'read')
-      if (!tool) throw Error()
-      const { fits, modes, reviewMB } = await tool.execute({ mb })
+      const { fits, modes, reviewMB } = await budget({ mb })
       setAnswer(
         mb +
           ' MB · ' +
