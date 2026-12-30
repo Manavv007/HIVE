@@ -70,9 +70,8 @@ export type Progress = {
   mode: Mode
   task?: Task
   ends: number
-  count: number
   message: string
-  receipt?: string
+  accepted: { id: string; tile: number; vote?: Vote }[]
   finished?: boolean
   busy?: boolean
   stats?: { reused: boolean; setupMs: number; probeMs: number; bytes: number | null }
@@ -90,7 +89,7 @@ export class Session {
   next?: number
   watchdog?: number
   constructor(mode: Mode, seconds: number, update: (v: Progress) => void) {
-    this.state = { mode, ends: Date.now() + seconds * 1000, count: 0, message: 'Opening session…' }
+    this.state = { mode, accepted: [], ends: Date.now() + seconds * 1000, message: 'Opening session…' }
     this.update = update
     this.timeout = window.setTimeout(() => this.stop('Time limit reached'), seconds * 1000)
     this.send({})
@@ -226,14 +225,21 @@ export class Session {
         !(value === 'skip' ? ack.status === 'skipped' : ['recorded', 'quarantined'].includes(ack.status))
       )
         return this.stop('Receipt unknown. Check mission activity.')
+      this.send({ busy: false })
       if (ack.status === 'quarantined')
         return this.stop('Scores differed from the CPU reference. Result quarantined.')
       if (value === 'skip') return this.stop('Skipped and released')
       clearTimeout(this.watchdog)
       this.send({
         taskEnds: undefined,
-        receipt: ack.id,
-        count: this.state.count + 1,
+        accepted: [
+          ...this.state.accepted,
+          {
+            id: task.id,
+            tile: task.tile,
+            vote: typeof value === 'string' ? value : 'vote' in value ? value.vote : undefined,
+          },
+        ],
         task: undefined,
         message: 'Result recorded',
       })

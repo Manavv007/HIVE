@@ -50,7 +50,7 @@ test('mismatched acknowledgement never gives credit', async ({ page }) => {
   await page.getByText('Start reviewing').click()
   await page.getByText('Unsure', { exact: true }).click()
   await expect(page.getByText(/Receipt unknown/)).toBeVisible()
-  await expect(page.getByRole('heading', { name: '0 recorded' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No confirmed results yet' })).toBeVisible()
 })
 test('insufficient budget and invalid publisher report never start work', async ({ page }) => {
   await page.goto('/?mb=1')

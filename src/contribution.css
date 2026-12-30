@@ -1,0 +1,88 @@
+.panel .resultTitle {
+  font-size: clamp(26px, 2.35vw, 36px);
+  line-height: 1.12;
+}
+.sessionResult {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sessionResult p {
+  margin: 0;
+}
+.sessionResult .inspectResult {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #214e40;
+  border: 1px solid #578975;
+  border-radius: 12px;
+  padding: 14px;
+  text-align: left;
+  color: white;
+}
+.inspectResult small {
+  display: block;
+  color: var(--lime);
+  margin-top: 4px;
+}
+.sessionResult summary,
+.runtimeStats summary {
+  cursor: pointer;
+  color: #e9fae0;
+  font-weight: 650;
+  font-size: 14px;
+}
+.sessionResult ol {
+  padding: 0;
+  margin: 8px 0;
+  list-style: none;
+  max-height: 220px;
+  overflow: auto;
+}
+.sessionResult li {
+  border-top: 1px solid #568372;
+  padding: 8px 4px;
+}
+.sessionResult li button {
+  min-height: 36px;
+  text-align: left;
+  color: white;
+}
+.sessionResult code {
+  display: block;
+  color: #c9ddd3;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.evidencePath {
+  background: #f0f5e9;
+  color: var(--ink);
+  padding: 16px;
+  border-radius: 14px;
+  margin: 16px 0;
+}
+.evidencePath h3 {
+  margin: 0;
+}
+.evidencePath dl {
+  margin: 10px 0;
+}
+.evidencePath dl div {
+  display: grid;
+  grid-template-columns: minmax(76px, 28%) 1fr;
+  gap: 8px;
+  border-bottom: 1px solid #d0ddca;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.evidencePath dd {
+  margin: 0;
+  font-weight: 700;
+}
+.evidencePath p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 8px 0;
+}

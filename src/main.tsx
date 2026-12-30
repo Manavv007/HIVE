@@ -1,5 +1,6 @@
 import { bindSessionQuestions } from './sessionQuestions'
 import { bindReviewLinks } from './reviewLinks'
+import { Contribution, EvidencePath } from './Contribution'
 import { Field } from './field'
 import { BudgetReceipt } from './TaskMatch'
 import { Landing, BudgetCheck } from './Landing'
@@ -18,7 +19,6 @@ import {
   ChevronRight,
   MessageCircle,
   Download,
-  ShieldCheck,
   X,
   Activity,
   QrCode,
@@ -545,7 +545,17 @@ function MapView({
     </section>
   )
 }
-function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?: Outlines }) {
+function Detail({
+  t,
+  close,
+  outlines,
+  online,
+}: {
+  online: boolean
+  t: Tile
+  close: () => void
+  outlines?: Outlines
+}) {
   return (
     <Modal close={close} title={'Cell ' + label(t.tile)}>
       <Pair tile={t.tile} outlines={outlines} mark={t.mark} />
@@ -554,6 +564,7 @@ function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?:
           Reviewer pin · {t.mark.year === 'after' ? '2025' : '2015–16'} · pixel {t.mark.x}, {t.mark.y}
         </p>
       )}
+      <EvidencePath tile={t} online={online} />
       {t.roofArea && (
         <div className="arearead">
           <strong>Predicted roof cover</strong>
@@ -570,10 +581,7 @@ function Detail({ t, close, outlines }: { t: Tile; close: () => void; outlines?:
           survey. Alignment errors can cause false changes.
         </p>
       )}
-      <p>
-        60 × 60 m · Change score {t.score ?? 'unavailable'} · Review {t.vote ?? 'open'} · Decision{' '}
-        {t.verdict ?? 'pending'}
-      </p>
+      <p>60 × 60 m · Change score {t.score ?? 'unavailable'}</p>
       <p>
         Uncertainty measures ambiguous roof pixels. Change scores also respond to trees, shadows and road
         works. Model checks verify numerical consistency only.
@@ -908,28 +916,28 @@ function Mission() {
             </>
           ) : p.finished ? (
             <>
-              <ShieldCheck size={35} />
-              <h2>{p.count} recorded</h2>
-              <p role="status">{p.message}</p>
+              <Contribution progress={p} tiles={tiles} inspect={view} online={online} />
               {p.stats && (
-                <small
-                  data-testid="worker-stats"
-                  data-transfer={p.stats.bytes}
-                  data-setup={p.stats.setupMs}
-                  data-reused={String(p.stats.reused)}
-                >
-                  {p.stats.reused ? 'Reused verified runtime · ' : ''}Setup {p.stats.setupMs} ms · CPU
-                  check {p.stats.probeMs} ms
-                  {p.stats.bytes !== null && (
-                    <>
-                      {' '}
-                      · {(p.stats.bytes / 1e6).toFixed(2)} MB transferred for runtime, models and imagery
-                    </>
-                  )}
-                </small>
+                <details className="runtimeStats">
+                  <summary>Time and data used</summary>
+                  <small
+                    data-testid="worker-stats"
+                    data-transfer={p.stats.bytes}
+                    data-setup={p.stats.setupMs}
+                    data-reused={String(p.stats.reused)}
+                  >
+                    {p.stats.reused ? 'Reused verified runtime · ' : ''}Setup {p.stats.setupMs} ms · CPU
+                    check {p.stats.probeMs} ms
+                    {p.stats.bytes !== null && (
+                      <>
+                        {' '}
+                        · {(p.stats.bytes / 1e6).toFixed(2)} MB transferred for runtime, models and
+                        imagery
+                      </>
+                    )}
+                  </small>
+                </details>
               )}
-              {p.receipt && <small>Last receipt · {p.receipt.slice(0, 12)}</small>}
-              <p>Accepted work stays on the board. An interrupted upload may have arrived.</p>
               {p.offerReview && !!s?.open.review && (
                 <button
                   className="primary"
@@ -954,7 +962,7 @@ function Mission() {
               />
               <div className="row">
                 <small className="eyebrow">
-                  {mode.toUpperCase()} / {p.count} RECORDED
+                  {mode.toUpperCase()} / {p.accepted.length} RECORDED
                 </small>
                 <strong>{Math.max(0, Math.ceil((p.ends - now) / 1000))}s</strong>
               </div>
@@ -1150,7 +1158,7 @@ function Mission() {
       </section>
       <Credits />
       {inspect !== undefined && s && !blinded && (
-        <Detail outlines={outlines} t={s.tiles[inspect]} close={() => view(undefined)} />
+        <Detail online={online} outlines={outlines} t={s.tiles[inspect]} close={() => view(undefined)} />
       )}
     </>
   )

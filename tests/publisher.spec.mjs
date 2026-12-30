@@ -44,6 +44,7 @@ test('clean host changes publishers without sharing context or starting work', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.getByText('Roof visible', { exact: true }).click()
   await expect(page.getByText(/Observation saved/)).toBeVisible()
+  await expect(page.getByText(/Observation saved/)).toContainText('Photo 1 · Roof visible')
   const fc = await (await request.get(field + '/api/observations')).json()
   expect(fc.features[0].properties).toMatchObject({ observation: 'visible', status: 'unverified' })
   expect(
@@ -178,4 +179,19 @@ test('the match report uses one public read and expires with its offer', async (
     ['GET', mission + '/api/availability'],
     ['GET', field + '/api/availability'],
   ])
+})
+
+test('a mismatched observation receipt cannot credit a field review', async ({ page }) => {
+  await page.goto(field)
+  await page.getByText('Start image review').click()
+  await page.getByText('Roof visible', { exact: true }).waitFor()
+  await page.route('**/api/review', async (route) => {
+    if (route.request().postDataJSON().action === 'vote')
+      return route.fulfill({ json: { tile: 999, vote: 'visible' } })
+    return route.continue()
+  })
+  await page.getByText('Roof visible', { exact: true }).click()
+  await expect(page.getByText(/Could not confirm the save/)).toBeVisible()
+  await expect(page.getByText(/Observation saved/)).toHaveCount(0)
+  await page.getByText('Stop review').click()
 })
