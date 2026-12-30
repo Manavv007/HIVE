@@ -8,7 +8,7 @@ export function registerActions(registry) {
     callerOrigins: callers,
     description:
       role === 'host'
-        ? 'Return the per-mode data limits and publisher link. Pass a visitor-specified data limit in decimal MB if supplied.'
+        ? 'Return the per-mode data limits and publisher link. Pass the stated MB and maximum seconds. Set cpu to true only for an explicit offer of CPU time.'
         : role === 'field'
           ? 'Read available one-minute image reviews and completed observations.'
           : role === 'mission'
@@ -16,42 +16,53 @@ export function registerActions(registry) {
             : 'Read attribution, methodology and evaluation limits.',
     inputSchema: {
       type: 'object',
-      properties: role === 'host' ? { mb: { type: 'number', minimum: 0, maximum: 100000 } } : {},
+      properties:
+        role === 'host'
+          ? {
+              mb: { type: 'number', minimum: 0, maximum: 100000 },
+              seconds: { type: 'number', minimum: 0 },
+              cpu: { type: 'boolean' },
+            }
+          : {},
       additionalProperties: false,
     },
-    async execute(args) {
-      if (role === 'host' && links.selected === 'field')
+    async execute(args, context) {
+      if (role === 'host') {
+        // Only show limits passed by the chat runtime. No messages or provider data.
+        if (context?.requestId && Number.isFinite(args.mb)) {
+          window.dispatchEvent(
+            new CustomEvent('hive-budget-used', { detail: { mb: args.mb, seconds: args.seconds } }),
+          )
+        }
+        const field = links.selected === 'field'
+        const durations = field ? [60] : [30, 60, 180]
+        const seconds = args.seconds ?? 60
+        const review = args.mb >= 5 && seconds >= 30
+        const compute = args.mb >= 50 && seconds >= 30 && args.cpu !== false
+        const options = {
+          mission: [...(review ? ['review'] : []), ...(compute ? ['compute'] : [])],
+          field: review && seconds >= 60 ? ['review'] : [],
+        }
+        const fits = options[links.selected]
         return {
           publisher: links.mission,
-          ...(args.mb >= 5 ? { oneMinuteReviewUrl: links.reviewUrl } : {}),
-          durations: [60],
+          ...(args.mb >= 5 && seconds >= 60 ? { oneMinuteReviewUrl: links.reviewUrl } : {}),
+          durations,
           reviewMB: 5,
+          ...(!field ? { computeMB: 50 } : {}),
           gpuRequired: false,
-          modes: { review: 'Check whether roof shapes are visible in one photo.' },
-          fits: args.mb == null ? ['ask for budget'] : args.mb >= 5 ? ['review'] : [],
+          modes: field
+            ? { review: 'Check whether roof shapes are visible in one photo.' }
+            : {
+                review: 'Compare two aerial photos by eye and report whether a roof changed.',
+                compute: 'Run an automated roof check on the local CPU.',
+              },
+          fits: args.mb == null ? ['ask for budget'] : fits,
+          eligibleBySite: options,
+          limit:
+            'Eligibility only. Confirm open work separately. CPU use needs explicit opt-in. No task count is guaranteed.',
         }
-      if (role === 'host')
-        return {
-          publisher: links.mission,
-          ...(args.mb >= 5 ? { oneMinuteReviewUrl: links.reviewUrl } : {}),
-          reviewMB: 5,
-          computeMB: 50,
-          durations: [30, 60, 180],
-          gpuRequired: false,
-          modes: {
-            review: 'Compare two aerial photos by eye and report whether a roof changed.',
-            compute: 'Run an automated roof check on the local CPU.',
-          },
-          limit: 'Budget selects a session mode. The number of tasks a visitor can finish is unknown.',
-          fits:
-            args.mb == null
-              ? ['ask for budget']
-              : args.mb >= 50
-                ? ['review', 'compute']
-                : args.mb >= 5
-                  ? ['review']
-                  : [],
-        }
+      }
       if (role === 'evidence')
         return {
           source: 'LINZ Christchurch CC BY 4.0 imagery 2015–16 and 2025',

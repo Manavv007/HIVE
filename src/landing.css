@@ -388,3 +388,103 @@ main.practice {
 .practice .votes button:last-child {
   grid-column: 1 / -1;
 }
+.match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(26px, 5vw, 76px);
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 16px;
+}
+.match h2,
+.match h3 {
+  font-size: 26px;
+  line-height: 1.2;
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.match p {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 12px 0;
+}
+.matchInputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.match label {
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 0;
+}
+.matchInputs input {
+  display: block;
+  width: 100%;
+  border: 1px solid #81978c;
+  border-radius: 9px;
+  padding: 11px;
+  background: white;
+  font-size: 16px;
+  margin-top: 5px;
+}
+.cpuChoice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+}
+.cpuChoice input {
+  width: 20px;
+  height: 20px;
+  accent-color: #125540;
+  flex: none;
+}
+.match .button {
+  width: 100%;
+}
+.recommend {
+  background: #11382e;
+  color: #fff;
+  padding: clamp(20px, 3vw, 38px);
+  border-radius: 20px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.recommend .eyebrow,
+.recommend .practiceLink {
+  color: var(--lime);
+}
+.recommend h3 {
+  margin-top: 12px;
+}
+.recommend strong {
+  font-size: 21px;
+}
+.recommend ul {
+  margin: 4px 0 0;
+  border-top: 1px solid #638176;
+  list-style: none;
+  padding: 12px 0 0;
+  color: #d3e8de;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.budgetReceipt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 14px;
+  background: #f1f7e6;
+  border-radius: 12px;
+}
+@media (max-width: 880px) {
+  .match {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}

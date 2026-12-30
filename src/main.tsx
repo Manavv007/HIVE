@@ -1,6 +1,7 @@
 import { bindSessionQuestions } from './sessionQuestions'
 import { bindReviewLinks } from './reviewLinks'
 import { Field } from './field'
+import { BudgetReceipt } from './TaskMatch'
 import { Landing, BudgetCheck } from './Landing'
 import { Decisions, Inbox, Evidence } from './evidence'
 import type { Mark } from './session'
@@ -66,6 +67,11 @@ document.title =
         : 'Survey evidence')
 function Suggestions() {
   const [notice, show] = useState('')
+  useEffect(() => {
+    const prepare = (e: Event) => draft((e as CustomEvent<string>).detail)
+    window.addEventListener('hive-draft', prepare)
+    return () => window.removeEventListener('hive-draft', prepare)
+  }, [])
   function draft(text: string) {
     const input = document.querySelector<HTMLInputElement>('#ns-input')
     if (!input || input.disabled) return show('Wait for the current request to finish.')
@@ -158,6 +164,7 @@ function Assistant({ onReady }: { onReady: (ready: boolean) => void }) {
       </p>
       {role === 'host' && <BudgetCheck selected={links.selected} />}
       {role === 'host' && status === 'Browser agents ready' && <Suggestions />}
+      {role === 'host' && <BudgetReceipt />}
       <div id="agent-app">
         <div data-ns-slot="header" />
         <div className="assistant-panels">
