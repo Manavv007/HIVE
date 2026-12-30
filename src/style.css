@@ -1188,3 +1188,81 @@ select:focus-visible,
   background: #fff;
   color: #15382e;
 }
+.sites,
+.siteMenu,
+.sites > * {
+  align-items: center;
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.sites {
+  margin-left: 22px;
+}
+.sites > * {
+  min-height: 44px;
+  text-decoration: none;
+}
+.sites a:hover {
+  text-decoration: underline;
+}
+.sites [aria-current] {
+  color: #dfff68;
+  border-bottom: 2px solid;
+}
+.siteMenu {
+  display: none;
+}
+@media (max-width: 1000px) {
+  header nav {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 64px;
+    padding: 9px 0;
+  }
+  .siteMenu {
+    display: flex;
+    gap: 5px;
+    color: white;
+    background: none;
+    border: 1px solid #748f86;
+    border-radius: 9px;
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .sites {
+    display: none;
+    margin: 0;
+    order: 5;
+    width: 100%;
+    gap: 0;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sites.expanded {
+    display: flex;
+  }
+  .sites > * {
+    border-top: 1px solid #476459;
+  }
+  header .invite,
+  header .text {
+    min-height: 44px;
+  }
+}
+@media (max-width: 460px) {
+  header .brand span {
+    display: none;
+  }
+  header nav {
+    gap: 5px;
+  }
+  header .invite,
+  header .text,
+  .siteMenu {
+    font-size: 12px;
+    gap: 4px;
+    padding: 0 5px;
+  }
+}

@@ -13,6 +13,10 @@ test('field refresh explains empty, failed and reopened queues', async ({ page }
   const refresh = page.getByRole('button', { name: 'Refresh availability' })
   await refresh.click()
   await expect(page.getByText(/No cells are open/)).toBeVisible()
+  await expect(page.getByText('Find another task')).toHaveAttribute(
+    'href',
+    'http://localhost:4174/#match',
+  )
   fail = true
   await refresh.click()
   await expect(page.getByText(/Could not check availability/)).toBeVisible()
