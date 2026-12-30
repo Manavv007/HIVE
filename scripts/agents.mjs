@@ -81,12 +81,21 @@ cpSync(base + '/runtime', 'dist/runtime', { recursive: true })
 copyFileSync(cache + '/LICENSE', 'dist/runtime/UPSTREAM-LICENSE')
 copyFileSync(base + '/templates/assistant.css', 'dist/assistant.css')
 const { pack, release, bytes: atlas } = loadPack(process.env.HIVE_PACK)
-const review = new URL('/', links[selected])
-review.search = new URLSearchParams({
-  mb: '5',
-  seconds: '60',
-  release: selected === 'field' ? release : 'christchurch-roof-v2',
-})
+function taskUrl(site, mode = 'review') {
+  const url = new URL('/', links[site])
+  url.search = new URLSearchParams({
+    mb: mode === 'compute' ? '50' : '5',
+    seconds: '60',
+    release: site === 'field' ? release : 'christchurch-roof-v2',
+    ...(mode === 'compute' ? { mode } : {}),
+  })
+  return url.href
+}
+const tasks = {
+  mission: taskUrl('mission'),
+  field: taskUrl('field'),
+  compute: taskUrl('mission', 'compute'),
+}
 for (const [role, r] of Object.entries(roles)) {
   const dir = 'dist/sites/' + role
   mkdir(dir + '/bridge')
@@ -139,7 +148,7 @@ for (const [role, r] of Object.entries(roles)) {
         role,
         links:
           role === 'host'
-            ? { ...links, mission: links[selected], selected, reviewUrl: review.href }
+            ? { ...links, mission: links[selected], selected, reviewUrl: tasks[selected], tasks }
             : links,
         callers,
         localInference,

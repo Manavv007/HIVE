@@ -6,13 +6,24 @@ import {
   MapPin,
   MoveHorizontal,
   ScanEye,
-  Clock3,
-  HardDrive,
+  Cpu,
+  MessageCircle,
+  ArrowRight,
   ShieldCheck,
 } from 'lucide-react'
 import './landing.css'
 
-export function Landing({ publisher, selected }: { publisher: string; selected: string }) {
+export function Landing({
+  publisher,
+  selected,
+  tasks,
+  local,
+}: {
+  publisher: string
+  selected: string
+  tasks: Record<'field' | 'mission' | 'compute', string>
+  local: boolean
+}) {
   const [field, choose] = useState(selected === 'field')
   const [split, slide] = useState(51)
   const picker = useRef<HTMLDivElement>(null)
@@ -30,28 +41,41 @@ export function Landing({ publisher, selected }: { publisher: string; selected: 
           <small className="eyebrow">
             <span /> COMMUNITY MAPPING
           </small>
-          <h1>
-            One minute.
-            <br />A clearer map.
-          </h1>
+          <h1>Help keep maps up to date.</h1>
           <p>
             {field
-              ? 'Look for visible roofs in a single aerial photo. Help mappers find areas where the imagery is clear enough to use.'
-              : 'Compare aerial photos from two surveys. Help mappers spot roofs that appeared, disappeared or changed shape.'}
+              ? 'Can you spot a roof in this aerial photo? Help mapping teams decide where the view is clear enough to use.'
+              : 'Buildings appear, expand and disappear. Compare two aerial photos to help mapping teams decide where to check for changes.'}
           </p>
-          <ul className="terms">
-            <li>
-              <Clock3 />
-              60 seconds
-            </li>
-            <li>
-              <HardDrive />5 MB budget
-            </li>
-            <li>
+          <div className="ways" role="group" aria-label="How would you like to help?">
+            <a href={tasks[field ? 'field' : 'mission']} referrerPolicy="no-referrer">
               <ScanEye />
-              By eye
-            </li>
-          </ul>
+              <span>
+                Review aerial photos
+                <small>{field ? 'Pointe-Noire' : 'Christchurch'} · 1 min · 5 MB</small>
+              </span>
+              <ArrowRight />
+            </a>
+            <a href={tasks.compute} referrerPolicy="no-referrer">
+              <Cpu />
+              <span>
+                Share computing power<small>Christchurch · Your CPU · 50 MB</small>
+              </span>
+              <ArrowRight />
+            </a>
+            <a href="#assistant" onClick={() => document.getElementById('budget-draft')?.click()}>
+              <MessageCircle />
+              <span>
+                Let AI find a task for me
+                <small>
+                  {selected === 'field' ? 'Pointe-Noire' : 'Christchurch'} ·{' '}
+                  {local ? 'Local model' : 'Model key required'}
+                </small>
+              </span>
+              <ArrowRight />
+            </a>
+          </div>
+          <small className="limits">Budgets cover task files. Page loads and chat use extra data.</small>
         </div>
         <div className="surveyPreview">
           <div className="scene">
@@ -106,6 +130,15 @@ export function Landing({ publisher, selected }: { publisher: string; selected: 
             · <a href="/notices.txt">CC BY 4.0</a>
           </div>
         </div>
+      </section>
+      <section className="explore" aria-label="Find open tasks">
+        <div>
+          <h2>Check for open tasks</h2>
+          <p>
+            Choose a project to preview its photos above. Check how many reviews are available or
+            practice without sending an answer.
+          </p>
+        </div>
         <div className="picker" ref={picker}>
           {createElement('hive-missions', { 'data-host': 'true' })}
           <a className="practiceLink" href={'/?practice=' + (field ? 'field' : 'mission')}>
@@ -115,7 +148,7 @@ export function Landing({ publisher, selected }: { publisher: string; selected: 
       </section>
       <div className="trustStrip">
         <ShieldCheck size={21} />
-        <span>Review without an account or API key. Only you can start a session.</span>
+        <span>No account or key needed for review or compute. You decide when to start.</span>
         <a href={publisher}>
           Open default publisher <ArrowUpRight size={15} />
         </a>

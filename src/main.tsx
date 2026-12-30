@@ -85,7 +85,12 @@ function Suggestions() {
         ['Device requirements', 'Can I contribute without a GPU?'],
         ['Privacy', 'What information goes to another publisher when I request availability?'],
       ].map(([label, text]) => (
-        <button key={label} type="button" onClick={() => draft(text)}>
+        <button
+          id={label === 'My data budget' ? 'budget-draft' : undefined}
+          key={label}
+          type="button"
+          onClick={() => draft(text)}
+        >
           {label}
         </button>
       ))}
@@ -622,7 +627,7 @@ function Contributions({ s, inspect }: { s: Snapshot; inspect: (tile: number) =>
     </section>
   )
 }
-function RoomButton() {
+function RoomButton({ mode }: { mode: Mode }) {
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
   async function create() {
@@ -637,7 +642,13 @@ function RoomButton() {
       })
       const data = await res.json()
       if (!res.ok || !data.id) throw Error()
-      location.assign('/?room=' + encodeURIComponent(data.id))
+      const destination = new URL('/', location.origin)
+      destination.searchParams.set('room', data.id)
+      if (mode === 'compute') {
+        destination.searchParams.set('mode', 'compute')
+        destination.searchParams.set('mb', '50')
+      }
+      location.assign(destination.href)
     } catch {
       lock(false)
       report('Could not create a room. Try again later.')
@@ -657,7 +668,9 @@ function Mission() {
   const [expires, until] = useState(0)
   const [s, set] = useState<Snapshot>()
   const [online, connect] = useState(false)
-  const [mode, select] = useState<Mode>('review')
+  const [mode, select] = useState<Mode>(
+    requestedBudget === 50 && params.get('mode') === 'compute' ? 'compute' : 'review',
+  )
   const [seconds, time] = useState([30, 60, 180].includes(requestedTime) ? requestedTime : 60)
   const [p, progress] = useState<Progress>()
   const [now, tick] = useState(Date.now)
@@ -786,7 +799,7 @@ function Mission() {
               Expires at {new Date(expires).toLocaleTimeString()} · A fresh room needs a new invite.
             </small>
           )}
-          {(!p || p.finished) && <RoomButton />}
+          {(!p || p.finished) && <RoomButton mode={mode} />}
         </section>
       )}
       <div className="title row">
@@ -869,7 +882,14 @@ function Mission() {
               </button>
               {!room && (
                 <>
-                  <RoomButton />
+                  {online && !s?.open[mode] && (
+                    <p role="status">
+                      {mode === 'compute'
+                        ? 'No public CPU checks are available. Run the same model in a rehearsal room.'
+                        : 'No public photos are available. Try a rehearsal room or practice below.'}
+                    </p>
+                  )}
+                  <RoomButton mode={mode} />
                   <small>
                     Try real compute or pair devices for one hour without using public tasks.
                   </small>
@@ -1129,7 +1149,15 @@ function Mission() {
   )
 }
 function OtherSite() {
-  if (role === 'host') return <Landing publisher={links.mission} selected={links.selected} />
+  if (role === 'host')
+    return (
+      <Landing
+        publisher={links.mission}
+        selected={links.selected}
+        tasks={links.tasks}
+        local={localInference}
+      />
+    )
   return (
     <section className="box intro evidenceIntro">
       <small className="eyebrow">EVIDENCE DESK · PILOT 01</small>
