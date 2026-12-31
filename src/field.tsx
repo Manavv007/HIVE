@@ -10,7 +10,13 @@ type Pack = {
 }
 type Release = { pack: Pack; release: string }
 type Claim = { tile: number; token: string; expires: number }
-export function Field() {
+export function Field({
+  working,
+  finder,
+}: {
+  working: (value: boolean) => void
+  finder: React.ReactNode
+}) {
   const [data, set] = useState<Release>()
   const [open, count] = useState<number>()
   const [task, display] = useState<Claim>()
@@ -87,7 +93,9 @@ export function Field() {
       .catch(() => count(undefined))
   }
   useEffect(() => {
+    working(Boolean(task))
     if (!task) return
+    window.addEventListener('pagehide', stop)
     const hidden = () => {
       if (document.hidden) stop()
     }
@@ -98,10 +106,11 @@ export function Field() {
       else tick(remaining)
     }, 250)
     return () => {
+      window.removeEventListener('pagehide', stop)
       clearInterval(timer)
       document.removeEventListener('visibilitychange', hidden)
     }
-  }, [task])
+  }, [task, working])
   if (!data)
     return (
       <>
@@ -223,10 +232,17 @@ export function Field() {
             Practice without submitting
           </a>
           <p>{open ?? 'Unknown number of'} cells available · One image · 60 seconds · 5 MB budget</p>
-          <p>
-            Starting loads a {Math.ceil(pack.asset.bytes / 1000)} KB photo sheet. Your choice and cell
-            will appear without a name in the unverified export. Hiding this tab stops the review.
-          </p>
+          {open === 0 ? (
+            <>
+              <p>All photos are taken or reviewed. Practice here or check another project.</p>
+              {finder}
+            </>
+          ) : (
+            <p>
+              Starting loads a {Math.ceil(pack.asset.bytes / 1000)} KB photo sheet. Your choice and cell
+              will appear without a name in the unverified export. Hiding this tab stops the review.
+            </p>
+          )}
           {open ? (
             <button className="button" disabled={busy} onClick={begin}>
               Start image review

@@ -17,6 +17,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Menu,
   MessageCircle,
   Download,
   X,
@@ -678,7 +679,7 @@ function RoomButton({ mode }: { mode: Mode }) {
     </>
   )
 }
-function Mission() {
+function Mission({ working }: { working: (value: boolean) => void }) {
   const [expired, expire] = useState(false)
   const [expires, until] = useState(0)
   const [s, set] = useState<Snapshot>()
@@ -707,6 +708,7 @@ function Mission() {
   }
   const [inspect, view] = useState<number>()
   const active = p && !p.finished
+  useEffect(() => working(Boolean(active)), [active, working])
   const run = useRef<Session | null>(null)
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -881,11 +883,10 @@ function Mission() {
               </div>
               <div className="consent">
                 {mode === 'compute'
-                  ? 'Checks CPU speed. Loads ~16 MB and may cache the 15 MB runtime. Sends roof masks, features and scores to this mission. May increase power use.'
+                  ? 'Tests your processor and compares photos on this device. Downloads about 16 MB and may store 15 MB for reuse. Sends roof shapes, measurements and scores to this mission. May use extra battery.'
                   : 'Sends your choices and optional roof pin to this mission for curator review.'}{' '}
                 Stops if hidden. Budget covers session assets, excluding network overhead.
-                {mode === 'compute' &&
-                  ' The worker may wait for unfinished cells until your timer ends.'}
+                {mode === 'compute' && ' Your browser may wait for more areas until time runs out.'}
               </div>
               <button className="primary" disabled={!online || !s?.open[mode]} onClick={start}>
                 {online && !s?.open[mode]
@@ -910,6 +911,17 @@ function Mission() {
                   </small>
                 </>
               )}
+              {online && s?.open[mode] === 0 && (
+                <>
+                  {room && (
+                    <p>
+                      No tasks left in this room for this activity. Create a new room above or switch
+                      projects.
+                    </p>
+                  )}
+                  <Finder />
+                </>
+              )}
               <a className="practiceLink" href="/?practice=mission">
                 Practice without submitting
               </a>
@@ -917,6 +929,7 @@ function Mission() {
           ) : p.finished ? (
             <>
               <Contribution progress={p} tiles={tiles} inspect={view} online={online} />
+              <Finder />
               {p.stats && (
                 <details className="runtimeStats">
                   <summary>Time and data used</summary>
@@ -1202,27 +1215,87 @@ function OtherSite() {
     </section>
   )
 }
+const hub = links.host
+const projects = [
+  ['host', 'Volunteer hub', hub],
+  ['mission', 'Christchurch', role === 'host' ? new URL(links.tasks.mission).origin : links.mission],
+  ['field', 'Pointe-Noire', links.field],
+  ['evidence', 'Evidence', links.evidence],
+]
+function Finder() {
+  return (
+    <a className="practiceLink" rel="noreferrer" href={hub + '/#match'}>
+      Find another task
+    </a>
+  )
+}
 function App() {
+  const [expanded, expand] = useState(false)
+  const [working, setWorking] = useState(false)
+  const menu = useRef<HTMLButtonElement>(null)
+  function navigate(e: React.MouseEvent) {
+    const link = (e.target as Element).closest('a')
+    if (!link) return
+    if (
+      working &&
+      !link.hash.startsWith('#assistant') &&
+      !window.confirm(
+        'Leave this session? Saved work will stay on the board. Any unfinished task will stop.',
+      )
+    ) {
+      e.preventDefault()
+      return
+    }
+    expand(false)
+  }
   const [share, toggle] = useState(false)
   const [ready, setReady] = useState(false)
   const [chat, enable] = useState(!reviewOnly && !room)
   return (
     <>
-      <header>
-        <nav>
-          <a className="brand" href="/">
+      <header
+        onClickCapture={navigate}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && expanded) {
+            expand(false)
+            menu.current?.focus()
+          }
+        }}
+      >
+        <nav aria-label="HIVE sites">
+          <a className="brand" href={hub} rel="noreferrer" aria-label="HIVE home">
             <img width="39" height="39" src="/hive.svg" alt="" />
-            HIVE
+            <span>HIVE</span>
           </a>
-          <span className="navlabel">
-            {mission
-              ? 'Mission control'
-              : role === 'host'
-                ? 'Volunteer hub'
-                : role === 'field'
-                  ? 'Image review'
-                  : 'Evidence'}
-          </span>
+          <button
+            className="siteMenu"
+            ref={menu}
+            aria-controls="sites"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <Menu size={18} />
+            Menu
+          </button>
+          <div id="sites" className={expanded ? 'sites expanded' : 'sites'}>
+            {projects.map(([id, name, url]) =>
+              id === role ? (
+                <span key={id} aria-current="page">
+                  {name}
+                </span>
+              ) : (
+                <a key={id} rel="noreferrer" href={url}>
+                  {name}
+                </a>
+              ),
+            )}
+            <a
+              href={hub + '/?practice=' + (role === 'field' ? 'field' : 'mission') + '&guide=1'}
+              rel="noreferrer"
+            >
+              Learn to review
+            </a>
+          </div>
           {room ? (
             <a href="/">Exit rehearsal</a>
           ) : chat && !ready ? (
@@ -1252,16 +1325,16 @@ function App() {
           ) : room === 'invalid' ? (
             <p>Invalid rehearsal link. Ask for a new invite.</p>
           ) : (
-            <Mission />
+            <Mission working={setWorking} />
           )
         ) : role === 'field' ? (
-          <Field />
+          <Field working={setWorking} finder={<Finder />} />
         ) : (
           <OtherSite />
         )}
         {chat && <Assistant onReady={setReady} />}
       </main>
-      <footer>
+      <footer onClickCapture={navigate}>
         {role === 'field' ? 'HIVE / Field study 02' : 'HIVE / Field study 01'}{' '}
         <a href={links.host}>Host</a>
         <a href={links.evidence}>{role === 'field' ? 'Christchurch evidence' : 'Evidence'}</a>
@@ -1273,30 +1346,53 @@ function App() {
   )
 }
 function Practice({ field }: { field: boolean }) {
+  const guided = params.get('guide') === '1'
+  const [looking, look] = useState(guided)
   const [step, next] = useState(0)
   const [answer, respond] = useState('')
   const tile = field ? step % 12 : (step * 13 + 43) % 48
   const title = field ? 'Pointe-Noire' : 'Christchurch'
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
+    if (guided && answer) heading.current?.focus()
     document.title = 'HIVE · Practice · ' + title
-  }, [title])
+  }, [title, guided, answer])
   return (
     <main className="practice">
       <div className="row">
         <a href="/">← Exit practice</a>
-        {role === 'host' && <a href={'/?practice=' + (field ? 'mission' : 'field')}>Switch survey</a>}
+        {role === 'host' && (
+          <a href={'/?practice=' + (field ? 'mission' : 'field') + (guided ? '&guide=1' : '')}>
+            Switch survey
+          </a>
+        )}
       </div>
       <section className="panel">
         <small className="eyebrow">
           PRACTICE · {title} · Cell {field ? tile + 1 : label(tile)}
         </small>
         <h1 ref={heading} tabIndex={-1}>
-          Try a review
+          {guided
+            ? answer
+              ? '3 of 3 · What happens next'
+              : looking
+                ? '1 of 3 · Look for a roof'
+                : '2 of 3 · Make your choice'
+            : 'Try a review'}
         </h1>
         <p>
           Real aerial imagery. Your practice answer stays on this page. No task is reserved or submitted.
         </p>
+        {looking && (
+          <>
+            <p>
+              {field
+                ? 'Look for straight edges and corners. A shadow alone can be misleading.'
+                : 'Find a street in both photos, then compare the roof edges beside it. A different shadow or paint colour alone does not mean a building changed.'}
+            </p>
+            {!field && <Pair tile={tile} />}
+          </>
+        )}
         {answer ? (
           <>
             <h2 role="status">Your choice · {answer}</h2>
@@ -1307,9 +1403,19 @@ function Practice({ field }: { field: boolean }) {
                   ? 'Visibility tells a mapper whether a closer look is useful. One photo cannot establish change.'
                   : 'In a live review, a curator would check your observation against both images before confirming a change.'}
             </p>
+            {guided && (
+              <>
+                <p>
+                  Practice complete. In a live review, choosing an answer sends it immediately. Check
+                  availability before you start.
+                </p>
+                <Finder />
+              </>
+            )}
             <button
               className="primary"
               onClick={() => {
+                look(guided)
                 next(step + 1)
                 respond('')
                 heading.current?.focus()
@@ -1332,15 +1438,17 @@ function Practice({ field }: { field: boolean }) {
                 }}
               />
             </div>
-            <div className="votes">
-              {['Roof visible', 'No roof visible', 'Unsure'].map((choice) => (
-                <button key={choice} onClick={() => respond(choice)}>
-                  {choice}
-                </button>
-              ))}
-            </div>
+            {!looking && (
+              <div className="votes">
+                {['Roof visible', 'No roof visible', 'Unsure'].map((choice) => (
+                  <button key={choice} onClick={() => respond(choice)}>
+                    {choice}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
-        ) : (
+        ) : looking ? null : (
           <ReviewTask
             rehearsal
             tile={tile}
@@ -1350,6 +1458,17 @@ function Practice({ field }: { field: boolean }) {
               else if ('mark' in value) respond('Changed · pin at ' + value.mark.x + ', ' + value.mark.y)
             }}
           />
+        )}
+        {looking && (
+          <button
+            className="primary"
+            onClick={() => {
+              look(false)
+              heading.current?.focus()
+            }}
+          >
+            Ready to choose
+          </button>
         )}
       </section>
       <small>
