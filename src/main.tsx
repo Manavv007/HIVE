@@ -1,6 +1,6 @@
 import { bindSessionQuestions } from './sessionQuestions'
 import { bindReviewLinks } from './reviewLinks'
-import { Contribution, EvidencePath } from './Contribution'
+import { Contribution, EvidencePath, outcome, reports } from './Contribution'
 import { Field } from './field'
 import { BudgetReceipt } from './TaskMatch'
 import { Landing, BudgetCheck } from './Landing'
@@ -330,6 +330,134 @@ function Pair(props: PhotoProps) {
     </div>
   )
 }
+function SurveyResults({
+  tiles,
+  inspect,
+  online,
+}: {
+  tiles: Tile[]
+  inspect: (id: number) => void
+  online: boolean
+}) {
+  const reviewed = tiles.filter((t) => t.reviewId)
+  const groups = [
+    ['Confirmed change', reviewed.filter((t) => t.verdict === 'confirmed' && t.finding === 'change')],
+    ['Awaiting review', reviewed.filter((t) => t.verdict === 'pending')],
+    ['Unchanged', reviewed.filter((t) => t.verdict === 'confirmed' && t.finding === 'same')],
+    ['Rejected', reviewed.filter((t) => t.verdict === 'rejected')],
+  ] as const
+  const [selection, pick] = useState<{ group: number; tile: number }>()
+  const index =
+    selection && groups[selection.group][1].length
+      ? selection.group
+      : groups.findIndex(([, items]) => items.length)
+  const rows = groups[index]?.[1] ?? []
+  const current = rows.find((t) => t.tile === selection?.tile) ?? rows[0]
+  const changed = groups[0][1].length
+  const position = rows.indexOf(current)
+  const combined = reviewed.filter((t) => t.computeId).length
+  return (
+    <section className="surveyResults" aria-label="Mapping outcomes">
+      <small className="eyebrow">
+        {online ? 'CHRISTCHURCH · PUBLIC SURVEY' : 'OFFLINE · LAST KNOWN SURVEY'}
+      </small>
+      <h3>What did volunteers find?</h3>
+      <p>
+        {reviewed.length} of {tiles.length} areas reviewed by people · {combined} also checked by a
+        browser model.
+      </p>
+      <p>
+        {changed ? (
+          <>
+            <strong>
+              {changed} {changed === 1 ? 'area qualifies' : 'areas qualify'} for the change map
+            </strong>{' '}
+            · {(changed * 0.36).toFixed(2)} ha of survey coverage. Each square covers 60 × 60 m. The area
+            of changed roofs is unknown.
+          </>
+        ) : (
+          'No changes confirmed yet. A curator checks each report before it can appear on the change map.'
+        )}
+      </p>
+      {current ? (
+        <>
+          <div className="outcomeFilters">
+            {groups.map(([name, items], i) => (
+              <button
+                key={name}
+                disabled={!items.length}
+                aria-pressed={index === i}
+                onClick={() => pick({ group: i, tile: items[0].tile })}
+              >
+                {name} · {items.length}
+              </button>
+            ))}
+          </div>
+          <div className="resultDetail">
+            <Pair tile={current.tile} mark={current.mark} />
+            <div>
+              <div aria-live="polite" aria-atomic="true">
+                <strong>
+                  {label(current.tile)} · {outcome(current)}
+                </strong>
+                <p>
+                  Volunteer response · {current.vote && reports[current.vote]}
+                  {current.mark ? ' · Pin shown' : ''}
+                </p>
+                <p>
+                  {
+                    [
+                      'The confirmed export includes this square.',
+                      'A mapper can check the two photos and decide whether this area changed.',
+                      'A curator checked this square and found no change. It stays out of the change map.',
+                      'This report was rejected. That leaves the question of change unresolved.',
+                    ][index]
+                  }
+                </p>
+              </div>
+              <button className="text" onClick={() => inspect(current.tile)}>
+                Open evidence for {label(current.tile)} <ArrowRight size={16} />
+              </button>
+              {rows.length > 1 && (
+                <div className="resultPaging">
+                  {[-1, 1].map((d) => (
+                    <button
+                      key={d}
+                      onClick={() =>
+                        pick({
+                          group: index,
+                          tile: rows[(position + d + rows.length) % rows.length].tile,
+                        })
+                      }
+                    >
+                      {d < 0 ? 'Previous area' : 'Next area'}
+                    </button>
+                  ))}
+                  <small>
+                    {position + 1} / {rows.length}
+                  </small>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="resultDetail">
+          <Pair tile={43} />
+          <div>
+            <strong>Photo example · F4</strong>
+            <p>
+              Look at the dark roofs near the centre of the earlier photo. A pale surface is visible
+              there in 2025. The images alone cannot tell us why.
+            </p>
+            <small>This example contributes nothing to the public totals.</small>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function ReviewTask({
   tile,
   busy,
@@ -1031,6 +1159,7 @@ function Mission({ working }: { working: (value: boolean) => void }) {
             </div>
           ))}
         </div>
+        {!room && s && !blinded && <SurveyResults tiles={s.tiles} inspect={view} online={online} />}
         <div className="strip">
           {tiles.map((t) => (
             <button

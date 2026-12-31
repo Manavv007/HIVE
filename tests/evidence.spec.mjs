@@ -19,6 +19,8 @@ test('lost acknowledgement, pinned report, curator gate, offline evidence and un
       }),
     ])
     await page.goto('http://localhost:4473/')
+    const results = page.getByRole('region', { name: 'Mapping outcomes' })
+    await expect(results).toContainText('Photo example · F4')
     const sent = []
     let original
     await page.route('**/api/result', async (route) => {
@@ -36,6 +38,7 @@ test('lost acknowledgement, pinned report, curator gate, offline evidence and un
     })
     await page.setViewportSize({ width: 390, height: 844 })
     await page.getByText('Start reviewing').click()
+    await expect(results).toHaveCount(0)
     await page.getByLabel('Mark 2025 photo').click()
     await expect(page.getByText(/Pin on 2025/)).toBeVisible()
     await page.getByText('Changed', { exact: true }).click()
@@ -43,13 +46,17 @@ test('lost acknowledgement, pinned report, curator gate, offline evidence and un
     await page.getByText('Stop session').click()
     expect(sent[0]).toEqual(sent[1])
     await expect(page.getByText('Session receipts (1)')).toBeVisible()
-    await page.getByLabel('View A1', { exact: true }).click()
+    await expect(results).toContainText('A1 · Awaiting a curator')
+    await expect(results).toContainText('No changes confirmed yet')
+    await results.getByText('Open evidence for A1').click()
     await expect(page.getByText(/Reviewer pin/)).toBeVisible()
     await page.getByText('Curator decision').click()
     await page.getByLabel('Curator key').fill('evidence-test-only')
     await page.getByText('Save decision').click()
     await expect(page.getByText('Decision recorded')).toBeVisible()
     await page.keyboard.press('Escape')
+    await expect(results).toContainText('0.36 ha of survey coverage')
+    await expect(results).toContainText('A1 · Change confirmed')
     await page.getByText('Back to mission').click()
     await page.getByText('Share compute').click()
     await page.getByText('Start computing').click()
@@ -96,6 +103,8 @@ test('lost acknowledgement, pinned report, curator gate, offline evidence and un
     await expect(page.getByText('Decision recorded')).toBeVisible()
     await expect(panel.getByText('Roof density', { exact: true })).toBeVisible()
     expect(await panel.locator('button strong').allTextContents()).toEqual(initial)
+    await expect(results).toContainText('No changes confirmed yet')
+    await expect(results).toContainText('A1 · Awaiting a curator')
     await peer.close()
     for (const path of ['points', 'export']) {
       const geo = await page.evaluate(async (path) => await (await fetch('/api/' + path)).json(), path)
