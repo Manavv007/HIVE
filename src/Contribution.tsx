@@ -2,8 +2,13 @@ import { ArrowRight, ClipboardList, Download } from 'lucide-react'
 import { label, room, type Progress, type Tile } from './session'
 import './contribution.css'
 
-const reports = { change: 'Possible change', same: 'Looks the same', unsure: 'Unsure', skip: 'Skipped' }
-function outcome(t: Tile) {
+export const reports = {
+  change: 'Possible change',
+  same: 'Looks the same',
+  unsure: 'Unsure',
+  skip: 'Skipped',
+}
+export function outcome(t: Tile) {
   if (!t.reviewId) return 'No review yet'
   if (room) return 'Room only'
   if (t.verdict === 'rejected') return 'Report rejected'

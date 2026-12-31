@@ -21,6 +21,12 @@ After a session, choose **Inspect** to see the photos behind your latest receipt
 
 Model checks and human reviews can arrive in either order. A curator can confirm a change, confirm the area stayed the same, reject a report or return it to pending. Only a current confirmed change appears in the area export. A later correction updates the next download. Previously downloaded files stay unchanged. Rehearsal results stay in the room. Pointe-Noire publishes unverified visibility observations separately.
 
+## Read the public results
+
+On the Christchurch mission, scroll to **What did volunteers find?** under **Mission progress**. Filter the reports by outcome and compare the dated photos. **Open evidence** shows the individual record. A volunteer can report a possible change and a curator can still conclude that the area stayed the same.
+
+Each confirmed change adds one 60 × 60 m square (0.36 hectares) to the GeoJSON export. This measures the coverage of flagged squares. It cannot tell us how much roof surface changed or how many buildings changed. Before the first public report, the panel shows a labelled example from F4 with no effect on totals. The panel stays hidden during active image reviews and in rehearsal rooms.
+
 ## What the trial measured
 
 [Explore inspection coverage and run an offline volunteer study](docs/impact.md). At ten cells per block, density ordering covered an expected 17.24 missed reference buildings versus 11.93 at random. Volunteer accuracy and time savings remain unmeasured.
