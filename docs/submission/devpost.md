@@ -1,6 +1,6 @@
 # HIVE
 
-Give a minute or lend your browser’s CPU. HIVE asks before contacting mapping sites and helps volunteers find work that fits their data budget.
+HIVE connects volunteers with mapping projects through browser agents. Give a minute to review a roof or lend your CPU to check aerial photos.
 
 ## Inspiration
 
@@ -12,7 +12,9 @@ HIVE’s guide checks the visitor’s constraints locally. To find out what is a
 
 In Christchurch, volunteers compare roof shapes across two surveys. They can pin a possible change or mark uncertainty. A volunteer with more data can opt into CPU inference in a browser worker. A curator can inspect the evidence and export confirmed areas to GeoJSON. A second publisher in Pointe-Noire asks a different question about a single image. Can you see a roof clearly enough to inspect it?
 
-A one-hour rehearsal room lets anyone try the full workflow after public work runs out. Scan an invite on a phone, review a cell there, and run the roof model on a laptop. When one device leaves, the other can finish available tasks. Rehearsal results stay separate from the public board.
+Each session gives you a receipt. Open the photos behind a report and compare the volunteer’s answer with the curator’s decision. The export counts 60 × 60 m survey squares. The actual roof area and the cause of a change remain unknown.
+
+A one-hour rehearsal room lets anyone try the review and compute workflow after public work runs out. Scan an invite on a phone, review a cell there, and run the roof model on a laptop. When one device leaves, the other can finish available tasks. Rehearsal results stay separate from the public board.
 
 ## How it works
 
@@ -40,12 +42,16 @@ Run the consent-based volunteer study, evaluate the policy on unseen locations a
 
 ## Try it
 
-Start at the hub. Try 5 MB, then 50 MB. With a provider key, ask which Christchurch tasks remain and inspect the permission prompt. Without a key, select View open tasks. For a repeatable demo, choose Create rehearsal room on the [mission site](https://hive-mission.bhavsarmanav14.workers.dev/). Check the board after one review. Model results, human observations and confirmed changes have different counts.
+Start at the hub. Try 5 MB, then 50 MB. With a provider key, ask which Christchurch tasks remain and inspect the permission prompt. Without a key, use Find my task and select Check and recommend. For an untimed introduction, choose Learn to review. For a repeatable demo, choose Create rehearsal room on the [mission site](https://hive-mission.bhavsarmanav14.workers.dev/). Check the board after one review. Model results, human observations and confirmed changes have different counts.
 
-The local browser demo uses a scripted model for the permission sequence. The cross-site queue read and browser CPU computation run for real. The public chat uses a visitor-configured provider.
+The local browser demo uses a scripted model for the permission sequence and an isolated test decision to illustrate export eligibility. The cross-site queue read and browser CPU computation run for real. The public chat uses a visitor-configured provider.
 
 - [Volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/)
 - [Evidence and downloadable trials](https://hive-evidence.bhavsarmanav14.workers.dev/)
 - [Source code](https://github.com/Manavv007/HIVE)
 - [Reusable publisher starter](https://github.com/Manavv007/HIVE/tree/main/examples/publisher)
 - [Imagery credits and licenses](https://github.com/Manavv007/HIVE/blob/main/NOTICE)
+
+## Image credits
+
+Christchurch City Council / AAM NZ and Environment Canterbury / Aerial Surveys via Toitū Te Whenua LINZ. Pointe-Noire imagery from Open Cities AI Challenge, Open Cities Africa / GFDRR, Tier 1 f49f31. Images cropped and compressed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

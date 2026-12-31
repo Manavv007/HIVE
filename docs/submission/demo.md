@@ -1,37 +1,21 @@
-# HIVE • 1 minute 47 seconds
+# HIVE • speaking guide for the 1:50 browser cut
 
-## Recording your explanation
+Record your own explanation in English, in your own words. These are prompts for the entrant. The silent edit alone does not meet the [video requirement](https://cognizant-agenticweb.devpost.com/). Keep the captions identifying the test conditions and leave the credits on screen.
 
-Record your own voice in English. Use the cues as notes and explain the decisions in your own words. The [challenge overview](https://cognizant-agenticweb.devpost.com/) requires the entrant to explain the project and excludes AI-generated narration. The captioned cut needs this recording before publication. Start the voice track at zero and leave the credits visible. No backing track is needed.
-
-| Start | Voice cue |
+| Time | Point to explain |
 | --- | --- |
-| 0:00 | A mapper can only check ten of these forty-eight squares. Where should they start? And what can I contribute in one minute? |
-| 0:09 | HIVE checks my budget in the browser. One megabyte is too little. Five lets me review photos. With fifty I can also share my CPU. |
-| 0:21 | Watch what crosses the boundary between websites. In this test the model is scripted. The permission prompt and the connection are real. I approve one question about the queue. |
-| 0:33 | With no model key, I can check availability directly. |
-| 0:38 | I’ve opened a rehearsal room. A second device can join by QR code. I decide when computation starts. |
-| 0:47 | Here’s the run sped up. My browser checks roofs locally and sends results back. All forty-eight checks are recorded inside this room. |
-| 0:57 | These amber outlines could be changes, shadows or alignment errors. A person needs to compare the photos. |
-| 1:03 | I’m unsure here. The board records my review separately. Zero changes have been confirmed. |
-| 1:12 | Pointe-Noire has just one survey. This publisher asks whether we can see a roof at all. |
-| 1:19 | Back to those ten inspections. Across four test blocks, density ordering covered about seventeen missed buildings per block, versus twelve at random. |
-| 1:30 | Check every cell and they tie. We still need to measure what volunteers actually find. |
-| 1:35 | Give a minute. Help a mapper decide where to look. |
-| 1:40 | Leave seven seconds for credits. |
+| 0:00 | A mapper has time to inspect ten of 48 areas. A volunteer has a minute. How do they find each other? |
+| 0:08 | Give the task finder 60 seconds and 5 MB. It checks two publishers without a model key. Page loads and chat use extra data. |
+| 0:16 | Switch to Ask HIVE. The model is scripted for this recording. Point out the destination and the short question the volunteer can decline. |
+| 0:26 | With permission the partner reads a real local queue. The volunteer still decides whether to begin. |
+| 0:34 | Compare the two surveys, mark a roof and report what you see. Shadows can make Unsure the best answer. |
+| 0:43 | The session receipt points back to the area. A saved answer still needs review. |
+| 0:51 | The pending report contributes zero features to the confirmed map. |
+| 0:58 | A test curator decision adds one 60 m square to GeoJSON. That measures survey coverage. The test makes no claim about this building. |
+| 1:07 | In a separate run, a browser worker checks 48 areas locally on the CPU. The model suggests where people could look. |
+| 1:17 | In four study blocks, ten density-ranked checks covered about seventeen model misses on average, compared with twelve at random. New locations still need testing. |
+| 1:28 | A second publisher has one image, so it can ask about visibility only. |
+| 1:36 | Invite judges to create a rehearsal room even if the public queue is full. |
+| 1:42 | Leave the URL and imagery attribution visible through 1:50. |
 
-## YouTube details
-
-**Title** — HIVE | What can one minute of browser time do for a mapper?
-
-**Description**
-
-Try HIVE at https://hive-host.bhavsarmanav14.workers.dev/ and inspect the source at https://github.com/Manavv007/HIVE. Choose a task under a data budget or open a one-hour room at https://hive-mission.bhavsarmanav14.workers.dev/. No public task or model key is needed for rehearsal.
-
-Captured from a local browser build. At 0:21–0:33 the test router scripts model calls while the actual browser runtime requests permission and reads a separate mission server. The direct finder uses no model. CPU processing is time-compressed. Queue counts are local examples. The comparison measures reference omissions in inspected cells.
-
-Christchurch images via Toitū Te Whenua LINZ, Christchurch City Council / AAM NZ, Environment Canterbury / Aerial Surveys and Landpro. NZ Building Outlines © Crown copyright, Land Information New Zealand. Pointe-Noire via Open Cities AI Challenge, Open Cities Africa / GFDRR, Tier 1 f49f31. Imagery cropped, resampled and compressed under https://creativecommons.org/licenses/by/4.0/. Credits and modifications at https://github.com/Manavv007/HIVE/blob/main/NOTICE and https://github.com/Manavv007/HIVE/tree/main/geo.
-
-## Before publishing
-
-For a stronger live demonstration, replace the consent test with your own successful conversation if available. Keep the exact disclosure for whichever footage you show. Close settings, hide credentials and use only real counts. Confirm rights to all visible material. Use public YouTube visibility and test the link signed out before entering it on Devpost.
+Record in a quiet room while watching the edit. Start the recording at zero. Add your voice track in a video editor and export H.264 with AAC audio. Watch the entire upload signed out. Check that narration, captions, credits and the public URL are legible or audible, and that no secrets appear.

@@ -2,14 +2,19 @@
 
 [Devpost draft](devpost.md) · [Recording script](demo.md) · [Judge walkthrough and release audit](judge-review.md)
 
-Use the [volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/) as the project URL. The screenshots below come from a local production build of 83bc957. The two practice views use real survey imagery and record no votes. Preserve the visible image credits and include [attribution](../../NOTICE).
+Use the [volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/) as the project URL after checking the deployed revision. Captured in Chromium from local build 3c7f092. The consent flow uses a scripted model and a real local queue. The review and decision use isolated test data. Retain [imagery attribution](../../NOTICE) in the submission.
 
 ## Suggested gallery order
 
-1. [Volunteer hub](01-hub.jpg) — Compare a decade of Christchurch imagery before choosing whether to contact a publisher.
-2. [Review a roof](02-review.jpg) — Place a pin on the newer image or choose Unsure when the view is ambiguous.
-3. [Second publisher](03-field.jpg) — In Pointe-Noire, a single survey supports a visibility check only.
-4. [Inspection evidence](04-evidence.jpg) — Compare four ways to spend ten inspections, then test whether the result depends on location.
+1. [Hub](01-hub.jpg) — Compare two Christchurch surveys.
+2. [Task finder](02-match.jpg) — Match one minute and 5 MB to two publishers without chat.
+3. [Permission](03-permission.jpg) — Inspect the partner and question before allowing contact. Scripted model.
+4. [Review](05-review.jpg) — Mark the spot that needs attention.
+5. [Receipt](06-receipt.jpg) — Trace a saved answer back to its photos.
+6. [Outcome](08-confirmed.jpg) — A test decision adds one square to a local export.
+7. [Shared compute](09-cpu.jpg) — Check 48 areas on a browser CPU in a separate run.
+8. [Evidence](10-evidence.jpg) — Compare inspection strategies on four blocks.
+9. [Pointe-Noire](11-field.jpg) — Practice judging roof visibility from one survey.
 
 ## How a request travels
 

@@ -1,6 +1,6 @@
-# Judge walkthrough and release audit • 29 December 2026
+# Judge walkthrough and release audit • 31 December 2026
 
-**Candidate 4287c53** · [Volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/) · [Official requirements](https://cognizant-agenticweb.devpost.com/) · [Rules §§4–6](https://cognizant-agenticweb.devpost.com/rules)
+**Candidate 3c7f092** · [Volunteer hub](https://hive-host.bhavsarmanav14.workers.dev/) · [Official requirements](https://cognizant-agenticweb.devpost.com/) · [Rules §§4–6](https://cognizant-agenticweb.devpost.com/rules)
 
 The four judging criteria carry equal weight. Each row gives a reproducible check and the boundary of the evidence.
 
@@ -13,9 +13,11 @@ The four judging criteria carry equal weight. Each row gives a reproducible chec
 
 ## Release evidence
 
-- All four deployed health responses matched 4287c53. The field refresh displayed a timestamp and a practice option at zero availability. Chat correctly rejected a 20-second normal session. That shortcut alone is no evidence of model inference.
-- Local candidate tests passed 35 Node cases and 51 Chromium cases. Four local Workers passed fixture checks. Four local scripted conformance runs passed with loopback addresses supplied because the environment blocks interface enumeration. These counts describe local runs.
-- The local browser recording exercised the real consent interface and observed HTTP 200 on the mission queue after approval with a scripted router. The separate direct finder contacted the publisher without an LLM. A real browser worker completed 48 checks in a rehearsal room.
+- **Deployment gap.** On 31 December all four public health endpoints still reported 4287c53. Deploy the merged version to all four origins, check matching revisions and repeat the live partner and model checks before publishing the video.
+- Local production build 3c7f092 passed 35 Node tests, 65 Chromium tests and four scripted Stage 1 checks with loopback discovery supplied by the test environment. The scripted checks skip live inference.
+- The recording exercised real browser consent, a scripted model, a local partner tool result, a pinned review, one test decision and one exported area. A separate CPU session completed 48 checks. These are functional tests, not field observations.
+- **First visit.** Start with Find my task for a keyless check. Use Learn to review for an untimed introduction. When work is exhausted use a rehearsal room. Public outcomes stay hidden during a review and in rehearsals.
+- **Main judging risk.** A judge without provider quota can try mapping but cannot independently reproduce the agent conversation. Keep the consent shot prominent and repeat the provider check privately on the final deployment.
 - The impact comparison uses the committed evaluation. A fresh replay was blocked by missing rasterio and source imagery. [Reproduction steps](../impact.md) require the source TIFFs. Do not claim independent replication.
 
 ## Entrant checklist
